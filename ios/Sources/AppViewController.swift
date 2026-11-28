@@ -37,6 +37,11 @@ final class AppViewController: UIViewController {
     cfg.userContentController.add(WeakMessageHandler(self), name: "tfpng")
     // organizasyon bildirimleri: window.TFBildirim.ayarla(json) / izinIste()
     cfg.userContentController.add(WeakMessageHandler(self), name: "tfbil")
+    // Apple / Google ile giriş: window.TFGiris.basla('apple'|'google'), sonuç window.girisSonuc(...)
+    cfg.userContentController.add(WeakMessageHandler(self), name: "tfgiris")
+    cfg.userContentController.addUserScript(WKUserScript(
+      source: "window.TFGiris={secenek:'\(Giris.secenekler)',basla:function(p){window.webkit.messageHandlers.tfgiris.postMessage({p:p})}};",
+      injectionTime: .atDocumentStart, forMainFrameOnly: true))
     cfg.userContentController.addUserScript(WKUserScript(
       source: "window.TFBildirim={ayarla:function(j){window.webkit.messageHandlers.tfbil.postMessage({k:'ayarla',j:j})},izinIste:function(){window.webkit.messageHandlers.tfbil.postMessage({k:'izin'})}};",
       injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -74,6 +79,17 @@ final class AppViewController: UIViewController {
   }
 
   private var acGozcu: NSObjectProtocol?
+  private var giris: Giris?
+  fileprivate func girisBasla(_ p: String) {
+    let g = Giris(vc: self) { [weak self] o in
+      guard let self = self,
+            let d = try? JSONSerialization.data(withJSONObject: o),
+            let j = String(data: d, encoding: .utf8) else { return }
+      self.web.evaluateJavaScript("window.girisSonuc&&girisSonuc(\(j))", completionHandler: nil)
+    }
+    giris = g
+    if p == "google" { g.google() } else { g.apple() }
+  }
   private var sayfaHazir = false
   // bildirime dokunulduysa sayfa hazır olunca o organizasyonu aç
   fileprivate func orgAc() {
@@ -190,6 +206,10 @@ private final class WeakMessageHandler: NSObject, WKScriptMessageHandler {
   weak var target: AppViewController?
   init(_ t: AppViewController) { target = t }
   func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+    if message.name == "tfgiris", let d = message.body as? [String: Any], let p = d["p"] as? String {
+      target?.girisBasla(p)
+      return
+    }
     if message.name == "tfbil", let d = message.body as? [String: Any] {
       if (d["k"] as? String) == "ayarla", let j = d["j"] as? String {
         OrgKontrol.ayarla(j)

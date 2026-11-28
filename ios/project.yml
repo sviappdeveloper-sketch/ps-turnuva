@@ -90,6 +90,10 @@ targets:
           - SKAdNetworkIdentifier: 8c4e2ghe7u.skadnetwork
           - SKAdNetworkIdentifier: 3rd42ekr43.skadnetwork
           - SKAdNetworkIdentifier: 3qcr597p9d.skadnetwork
+    entitlements:
+      path: Sources/TurnuvaFiksturu.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]
     settings:
       base:
         PRODUCT_NAME: TurnuvaFiksturu

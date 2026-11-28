@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Paylas(), "TFPaylas");
         web.addJavascriptInterface(new Cikis(), "TFCikis");
         web.addJavascriptInterface(new Bildirim(), "TFBildirim");
+        web.addJavascriptInterface(new Giris(), "TFGiris");
         bekleyenOrg = getIntent() == null ? null : getIntent().getStringExtra("org");
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -228,6 +229,48 @@ public class MainActivity extends Activity {
         }
         if (!acik && android.os.Build.VERSION.SDK_INT >= 26) {
             try { startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName())); } catch (Exception ignored) {}
+        }
+    }
+
+    // ---------------- Google ile giriş (Credential Manager) ----------------
+    // Firebase → Authentication → Sign-in method → Google → "Web SDK yapılandırması" içindeki Web istemci kimliği.
+    // Boşken uygulamada Google düğmesi görünmez.
+    static final String GOOGLE_WEB_CLIENT_ID = "";
+    private class Giris {
+        @JavascriptInterface public String secenek() { return GOOGLE_WEB_CLIENT_ID.isEmpty() ? "" : "google"; }
+        @JavascriptInterface public void basla(String p) { main.post(MainActivity.this::googleGiris); }
+    }
+    private void girisSonuc(org.json.JSONObject o) {
+        main.post(() -> web.evaluateJavascript("window.girisSonuc&&girisSonuc(" + o.toString() + ")", null));
+    }
+    private void googleGiris() {
+        org.json.JSONObject o = new org.json.JSONObject();
+        try {
+            androidx.credentials.CredentialManager cm = androidx.credentials.CredentialManager.create(this);
+            com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption opt =
+                new com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(GOOGLE_WEB_CLIENT_ID).build();
+            androidx.credentials.GetCredentialRequest req = new androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(opt).build();
+            cm.getCredentialAsync(this, req, new android.os.CancellationSignal(), androidx.core.content.ContextCompat.getMainExecutor(this),
+                new androidx.credentials.CredentialManagerCallback<androidx.credentials.GetCredentialResponse, androidx.credentials.exceptions.GetCredentialException>() {
+                    @Override public void onResult(androidx.credentials.GetCredentialResponse r) {
+                        try {
+                            androidx.credentials.Credential c = r.getCredential();
+                            if (c instanceof androidx.credentials.CustomCredential && com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
+                                String tok = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(c.getData()).getIdToken();
+                                girisSonuc(new org.json.JSONObject().put("p", "google.com").put("tok", tok));
+                            } else girisSonuc(new org.json.JSONObject().put("err", "Google girişi tamamlanamadı."));
+                        } catch (Exception e) { try { girisSonuc(new org.json.JSONObject().put("err", "Google girişi tamamlanamadı.")); } catch (Exception ignored) {} }
+                    }
+                    @Override public void onError(androidx.credentials.exceptions.GetCredentialException e) {
+                        try {
+                            if (e instanceof androidx.credentials.exceptions.GetCredentialCancellationException) girisSonuc(new org.json.JSONObject().put("iptal", 1));
+                            else if (e instanceof androidx.credentials.exceptions.NoCredentialException) girisSonuc(new org.json.JSONObject().put("err", "Telefonda Google hesabı bulunamadı."));
+                            else girisSonuc(new org.json.JSONObject().put("err", "Google girişi yapılamadı."));
+                        } catch (Exception ignored) {}
+                    }
+                });
+        } catch (Exception e) {
+            try { girisSonuc(o.put("err", "Google girişi başlatılamadı.")); } catch (Exception ignored) {}
         }
     }
 

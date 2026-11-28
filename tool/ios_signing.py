@@ -73,6 +73,20 @@ else:
         "identifier": BUNDLE, "name": APP_NAME, "platform": "IOS"}}})["data"]
     print("Paket kimliği oluşturuldu:", BUNDLE)
 
+# 2b) "Apple ile giriş" yetkisi (profil aşağıda yeniden oluşturulduğu için yetki profile de girer)
+try:
+    caps = call("GET", f"/bundleIds/{bundle['id']}/bundleIdCapabilities", quiet=True)["data"]
+    if not any(c["attributes"].get("capabilityType") == "APPLE_ID_AUTH" for c in caps):
+        call("POST", "/bundleIdCapabilities", {"data": {"type": "bundleIdCapabilities",
+            "attributes": {"capabilityType": "APPLE_ID_AUTH", "settings": [
+                {"key": "APPLE_ID_AUTH_APP_CONSENT", "options": [{"key": "PRIMARY_APP_CONSENT"}]}]},
+            "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bundle["id"]}}}}})
+        print("Apple ile giriş yetkisi açıldı")
+    else:
+        print("Apple ile giriş yetkisi zaten açık")
+except Exception as e:
+    print("UYARI: Apple ile giriş yetkisi açılamadı:", getattr(e, "body", e))
+
 # 3) App Store Connect uygulama kaydı (API ile açılamaz; yoksa yükleme başarısız olur)
 apps = call("GET", f"/apps?filter[bundleId]={BUNDLE}")["data"]
 if apps:

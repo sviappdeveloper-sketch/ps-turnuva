@@ -15,8 +15,8 @@ function DNAME(p){return"projects/"+FB.projectId+"/databases/(default)/documents
 function jr(r){return r.text().then(function(t){var o={};try{o=t?JSON.parse(t):{}}catch(e){}if(!r.ok){var e=o.error||{};throw{st:r.status,code:e.status||"",msg:e.message||("HTTP "+r.status)}}return o})}
 function myAuth(){try{return JSON.parse(localStorage.getItem("tf-auth")||"null")}catch(e){return null}}
 function auth(){var a=myAuth();if(a&&a.tok&&a.exp>Date.now()+120000)return Promise.resolve(a);
-  var p=a&&a.rt?fetch("https://securetoken.googleapis.com/v1/token?key="+FB.apiKey,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(a.rt)}).then(jr).then(function(r){return{uid:r.user_id,tok:r.id_token,rt:r.refresh_token,exp:Date.now()+(+r.expires_in)*1000,em:a.em||""}},
-      function(e){if(a.em&&e&&e.st===400){setAuth(null);throw{st:401,msg:"Mail oturumun kapandı (şifre değişmiş olabilir). Organizasyon → Mail ile devam et'ten yeniden giriş yap."}}throw e})
+  var p=a&&a.rt?fetch("https://securetoken.googleapis.com/v1/token?key="+FB.apiKey,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(a.rt)}).then(jr).then(function(r){return{uid:r.user_id,tok:r.id_token,rt:r.refresh_token,exp:Date.now()+(+r.expires_in)*1000,em:a.em||"",pv:a.pv||""}},
+      function(e){if(a.em&&e&&e.st===400){setAuth(null);throw{st:401,msg:"Mail oturumun kapandı (şifre değişmiş olabilir). Organizasyon bölümünden yeniden giriş yap."}}throw e})
     :idt("signUp",{returnSecureToken:true}).then(function(r){return tokOf(r,"")});
   return p.then(function(n){setAuth(n);return n})}
 function setAuth(n){try{if(n)localStorage.setItem("tf-auth",JSON.stringify(n));else localStorage.removeItem("tf-auth")}catch(e){}if(window.ntSync)ntSync()}
@@ -115,7 +115,7 @@ function orgHome(){var h=head("Organizasyon");
   if(OMSG)h+='<div class="card" style="text-align:left">'+esc(OMSG)+' <button class="g" onclick="OMSG=\'\';render()">Tamam</button></div>';
   var em=myMail();
   if(em)h+='<div class="card"><div class="it"><div style="text-align:left;word-break:break-all">📧 <b>'+esc(em)+'</b></div><button class="'+(V.mo?"w":"g")+'" onclick="mailOut()">'+(V.mo?"Çıkılsın mı?":"Çıkış yap")+'</button></div><div class="btns"><button class="d" onclick="V={v:\'orgmail\',mm:\'del\',em:myMail()};render()">Hesabı sil</button></div></div>';
-  else h+='<button class="big" onclick="mailOpen()"><span class="ic">📧</span><span>Mail ile devam et</span></button>';
+  else h+='<button class="big" onclick="mailOpen()"><span class="ic">👤</span><span>'+girisTx()+'</span></button>';
   h+='<button class="big" onclick="orgNew()"><span class="ic">➕</span><span>Yeni organizasyon</span></button>';
   h+='<div class="card"><div class="lbl" style="margin-top:0">Kodla aç</div><div class="row"><input type="text" id="oc" placeholder="Örn. K7M2QX" autocapitalize="characters" style="text-transform:uppercase" value="'+esc(V.oc||"")+'" oninput="V.oc=this.value" onkeydown="if(event.key===\'Enter\')orgOpen(this.value)"><button onclick="orgOpen(V.oc)">Aç</button></div></div>';
   // Başlayacak / Devam eden / Biten
@@ -167,7 +167,7 @@ function orgNewV(){var h=head("Yeni organizasyon","go(\'org\')");
   h+='<div class="lbl">Görünürlük</div>'+seg("pub",[[true,"🌍 Herkese açık"],[false,"🔒 Kapalı"]]);
   h+='<div class="lbl">Yönetici şifresi</div><input type="text" id="ep" inputmode="numeric" value="'+esc(V.ep)+'">';
   if(!V.pub)h+='<div class="lbl">İzleme şifresi</div><input type="text" id="vp" inputmode="numeric" value="'+esc(V.vp)+'">';
-  if(!myMail())h+='<button class="g" style="width:100%;margin-top:12px" onclick="onm();mailOpen()">📧 Mail ile devam et</button>';
+  if(!myMail())h+='<button class="g" style="width:100%;margin-top:12px" onclick="onm();mailOpen()">👤 '+girisTx()+'</button>';
   h+="</div>";
   h+='<div class="card"><h2 style="margin-top:0">Takımlar ('+V.teams.length+')</h2><div class="row"><input type="text" id="nm" placeholder="Takım ya da oyuncu adı" onkeydown="if(event.key===\'Enter\')oadd()"><button onclick="oadd()">Ekle</button></div><div style="margin-top:10px">';
   V.teams.forEach(function(p,i){h+='<span class="chip">'+esc(p)+'<b onclick="odel('+i+')" aria-label="Sil">✕</b></span>'});
@@ -195,7 +195,7 @@ function orgJoinV(){var h=head("Organizasyona katıl","go(\'org\')");
   h+='<div class="mu" style="color:var(--rd);text-align:left">'+esc(V.err||"")+'</div><div class="btns"><button class="g" onclick="orgJoin(0)">👁 İzleyici olarak</button><button onclick="orgJoin(1)">✏️ Yönetici olarak</button></div>'
     +'<button class="g" style="width:100%;margin-top:8px" onclick="orgForgot()">Şifremi unuttum</button></div>';
   if(V.fp)h+='<div class="card" style="text-align:left">Şifreleri organizasyonu kuran kişi görebilir; ondan iste.'
-    +(myMail()?"":'<div style="margin-top:8px">Organizasyonu sen kurduysan ve mail ile devam ettiysen giriş yap; şifreler Bilgi sekmesinde görünür.</div><button style="width:100%;margin-top:8px" onclick="mailOpen(V.code)">📧 Mail ile giriş yap</button>')+"</div>";
+    +(myMail()?"":'<div style="margin-top:8px">Organizasyonu sen kurduysan ve hesabınla (mail, Google ya da Apple) giriş yaptıysan yeniden giriş yap; şifreler Bilgi sekmesinde görünür.</div><button style="width:100%;margin-top:8px" onclick="mailOpen(V.code)">👤 Giriş yap</button>')+"</div>";
   return h}
 function orgForgot(){var e=$("#jc");if(e)V.code=e.value.trim().toUpperCase();e=$("#jp");if(e)V.pw=e.value;V.fp=!V.fp;render()}
 function orgJoin(ed){var id=$("#jc").value.trim().toUpperCase(),p=$("#jp").value.trim(),n=$("#jn").value.trim();V.code=id;V.pw=p;V.nm=n;
@@ -264,7 +264,7 @@ function orgInfo(ce){if(V.ge&&ce)return geView();var h='<div class="card"><div c
   if(V.sec&&!V.sec.err){h+='<div class="lbl">Yönetici şifresi</div><div class="row"><input type="text" id="se" value="'+esc(V.sec.e)+'"><button onclick="orgPw()">Değiştir</button></div>';
     if(!O.pub)h+='<div class="lbl">İzleme şifresi</div><div class="row"><input type="text" id="sv" value="'+esc(V.sec.v)+'"><button onclick="orgPw()">Değiştir</button></div>';}
   else if(V.sec&&V.sec.err)h+='<div class="mu" style="color:var(--rd)">'+esc(V.sec.err)+"</div>";
-  if(!myMail())h+='<button class="g" style="width:100%;margin-top:8px" onclick="mailOpen(OM.id)">📧 Mail ile devam et</button>';
+  if(!myMail())h+='<button class="g" style="width:100%;margin-top:8px" onclick="mailOpen(OM.id)">👤 '+girisTx()+'</button>';
   h+='<div class="lbl">Yöneticiler</div>';
   if(!V.eds)h+='<div class="mu">Yükleniyor…</div>';else if(!V.eds.length)h+='<div class="mu" style="text-align:left">Henüz yönetici yok.</div>';
   else V.eds.forEach(function(e,i){h+='<div class="it" style="margin:6px 0"><span><b>'+esc(e.n)+'</b> <span class="mu" style="margin:0">'+(e.t?day(e.t):"")+'</span></span><button class="d" onclick="orgKick('+i+')">'+(V.kk===i?"Emin misin?":"Yetkiyi al")+"</button></div>"});
@@ -356,17 +356,18 @@ function mailErr(e){var m=String(e&&e.msg||"");
 function mailOpen(nx){var bk=V.v==="orgnew"?V:null;V={v:"orgmail",mm:"in",em:"",nx:nx||"",bk:bk};window.scrollTo(0,0);render()}
 function mailBack(){var bk=V.bk,nx=V.nx;if(bk){V=bk;render()}else if(nx&&O&&OM.id===nx){V={v:"orgv",ot:2};render()}else if(nx)orgOpen(nx);else go("org")}
 function mailMode(m){var e=$("#me");if(e)V.em=e.value;V.mm=m;V.err="";V.inf="";render()}
-function orgMailV(){if(V.mm==="del")return mailDelV();var h=head("Mail ile devam et","mailBack()"),up=V.mm==="up";
-  h+='<div class="card"><div class="seg"><button class="'+(up?"":"on")+'" onclick="mailMode(\'in\')">Giriş yap</button><button class="'+(up?"on":"")+'" onclick="mailMode(\'up\')">Hesap oluştur</button></div>';
+function orgMailV(){if(V.mm==="del")return mailDelV();var h=head(idpVar()?"Giriş yap":"Mail ile devam et","mailBack()"),up=V.mm==="up",ip=idpVar();
+  if(ip){h+='<div class="card">'+idpDugmeler("")+'</div>';if(V.err&&V.ie)h+='<div class="mu" style="color:var(--rd);text-align:left">'+esc(V.err)+"</div>"}
+  h+='<div class="card">'+(ip?'<div class="lbl" style="margin-top:0">Mail ile</div>':"")+'<div class="seg"><button class="'+(up?"":"on")+'" onclick="mailMode(\'in\')">Giriş yap</button><button class="'+(up?"on":"")+'" onclick="mailMode(\'up\')">Hesap oluştur</button></div>';
   h+='<div class="lbl">Mail</div><input type="email" id="me" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="ornek@mail.com" value="'+esc(V.em||"")+'">';
   h+='<div class="lbl">Şifre</div><input type="password" id="mp" autocomplete="'+(up?"new-password":"current-password")+'" placeholder="'+(up?"En az 6 karakter":"")+'" onkeydown="if(event.key===\'Enter\')mailGo()">';
-  if(V.err)h+='<div class="mu" style="color:var(--rd);text-align:left">'+esc(V.err)+"</div>";
+  if(V.err&&!V.ie)h+='<div class="mu" style="color:var(--rd);text-align:left">'+esc(V.err)+"</div>";
   if(V.inf)h+='<div class="mu" style="text-align:left">'+esc(V.inf)+"</div>";
   h+='<button style="width:100%;margin-top:10px" '+(V.busy?"disabled":"")+' onclick="mailGo()">'+esc(V.busy||(up?"Hesap oluştur":"Giriş yap"))+"</button>";
   if(!up)h+='<button class="g" style="width:100%;margin-top:8px" '+(V.busy?"disabled":"")+' onclick="mailForgot()">Şifremi unuttum</button>';
   return h+"</div>"}
 function mailVal(){var e=$("#me"),em=(e?e.value:V.em||"").trim().toLowerCase();V.em=em;return/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)?em:""}
-function mailGo(){var em=mailVal(),pw=($("#mp")||{}).value||"";V.inf="";
+function mailGo(){var em=mailVal(),pw=($("#mp")||{}).value||"";V.inf="";V.ie=0;
   if(!em){V.err="Mail adresi geçersiz.";render();return}
   if(pw.length<6){V.err="Şifre en az 6 karakter olmalı.";render();return}
   var old=myAuth(),up=V.mm==="up";V.err="";V.busy=up?"Hesap oluşturuluyor…":"Giriş yapılıyor…";render();
@@ -415,20 +416,58 @@ function ntSync(){if(!window.TFBildirim||!fbOk())return;var a=myAuth();
 setTimeout(ntSync,1500);
 
 // hesabı silme (App Store ve Google Play kuralı): kurduğun organizasyonlar da herkes için silinir
-function mailDelV(){var h=head("Hesabı sil","go(\'org\')");
+function mailDelV(){var h=head("Hesabı sil","go(\'org\')"),pv=(myAuth()||{}).pv||"";
   h+='<div class="card"><div style="text-align:left"><b>'+esc(V.em||"")+'</b> hesabı ve bu hesapla kurduğun bütün organizasyonlar herkes için silinir. Geri alınamaz.</div>';
-  h+='<div class="lbl">Şifre</div><input type="password" id="mp" autocomplete="current-password">';
+  if(pv){h+='<div class="mu" style="text-align:left;margin-top:8px">Silmek için hesabını bir kez daha doğrula:</div>'+idpDugmeler(pv)}
+  else h+='<div class="lbl">Şifre</div><input type="password" id="mp" autocomplete="current-password">';
   if(V.err)h+='<div class="mu" style="color:var(--rd);text-align:left">'+esc(V.err)+"</div>";
-  h+='<button class="w" style="width:100%;margin-top:10px" '+(V.busy?"disabled":"")+' onclick="mailDel()">'+esc(V.busy||"Hesabı ve organizasyonlarımı sil")+"</button>";
-  h+='<button class="g" style="width:100%;margin-top:8px" '+(V.busy?"disabled":"")+' onclick="mailForgot()">Şifremi unuttum</button>';
+  if(!pv){h+='<button class="w" style="width:100%;margin-top:10px" '+(V.busy?"disabled":"")+' onclick="mailDel()">'+esc(V.busy||"Hesabı ve organizasyonlarımı sil")+"</button>";
+    h+='<button class="g" style="width:100%;margin-top:8px" '+(V.busy?"disabled":"")+' onclick="mailForgot()">Şifremi unuttum</button>'}
+  else if(V.busy)h+='<div class="mu">'+esc(V.busy)+"</div>";
   if(V.inf)h+='<div class="mu" style="text-align:left">'+esc(V.inf)+"</div>";
   return h+"</div>"}
 function mailDel(){var em=V.em,pw=($("#mp")||{}).value||"";if(!pw){V.err="Şifreni yaz.";render();return}
-  V.err="";V.busy="Siliniyor…";render();var n;
-  idt("signInWithPassword",{email:em,password:pw,returnSecureToken:true}).then(function(r){n=tokOf(r,em);setAuth(n);
-      return api("POST",":runQuery",ownQ(n.uid))})
-    .then(function(rs){var w=[];(rs||[]).forEach(function(r){if(!r.document)return;var id=r.document.name.split("/").pop();
+  V.err="";V.busy="Siliniyor…";render();
+  idt("signInWithPassword",{email:em,password:pw,returnSecureToken:true}).then(function(r){var n=tokOf(r,em);setAuth(n);return hesapSil(n)})
+    .then(null,function(e){V.busy="";V.err=mailErr(e);render()})}
+// hesabı ve kurduğu organizasyonları siler (n: az önce doğrulanmış giriş)
+function hesapSil(n,appleKod){
+  return api("POST",":runQuery",ownQ(n.uid)).then(function(rs){var w=[];(rs||[]).forEach(function(r){if(!r.document)return;var id=r.document.name.split("/").pop();
         w.push({delete:DNAME("/sec/"+id)},{delete:DNAME("/orgs/"+id)});delete DB.orgs[id]});
       return w.length?api("POST",":commit",{writes:w}):null})
+    .then(function(){return appleKod?idt("revokeToken",{idToken:n.tok,providerId:"apple.com",tokenType:"CODE",token:appleKod}).then(null,function(){}):null})
     .then(function(){return idt("delete",{idToken:n.tok})})
-    .then(function(){store();setAuth(null);OMSG="Hesabın silindi.";go("org")},function(e){V.busy="";V.err=mailErr(e);render()})}
+    .then(function(){store();setAuth(null);OMSG="Hesabın silindi.";go("org")})}
+
+// ---------------- Google ve Apple ile giriş ----------------
+// Telefonun kendi giriş penceresi açılır (Android'de Google, iPhone'da Apple ve Google). Telefon window.girisSonuc({p,tok,nonce?,kod?})
+// ile kimlik belgesini verir, Firebase'e signInWithIdp ile girilir. Bu telefonda anonim hesap varsa önce ona bağlanır (aynı kimlik kalır);
+// bu Google/Apple hesabı daha önce başka telefonda kullanıldıysa o hesaba girilir ve anonim organizasyonlar taşınır.
+function idpVar(){try{var s=window.TFGiris&&TFGiris.secenek;s=typeof s==="function"?TFGiris.secenek():s;return String(s||"")}catch(e){return""}}
+function girisTx(){var s=idpVar();return!s?"Mail ile devam et":s.indexOf("apple")>=0?"Mail, Google veya Apple ile devam et":"Mail veya Google ile devam et"}
+function idpDugmeler(sadece){var s=idpVar(),h="";
+  if(s.indexOf("apple")>=0&&(!sadece||sadece==="apple.com"))h+='<button style="width:100%;margin-top:8px;background:#000;color:#fff;border-color:#000" '+(V.busy?"disabled":"")+' onclick="idpGo(\'apple\')"> Apple ile devam et</button>';
+  if(s.indexOf("google")>=0&&(!sadece||sadece==="google.com"))h+='<button style="width:100%;margin-top:8px;background:#fff;color:#1f1f1f;border:1px solid #747775" '+(V.busy?"disabled":"")+' onclick="idpGo(\'google\')"><b style="color:#4285F4">G</b>&nbsp; Google ile devam et</button>';
+  if(sadece&&!h)h='<div class="mu" style="text-align:left">Bu hesap '+(sadece==="apple.com"?"Apple":"Google")+' ile açılmış; silmek için o telefondan dene.</div>';
+  return h}
+function idpGo(p){V.err="";V.inf="";V.ie=1;V.busy=(p==="apple"?"Apple":"Google")+" girişi bekleniyor…";render();
+  window.girisSonuc=function(r){r=r||{};
+    if(r.iptal||!r.tok){V.busy="";if(!r.iptal)V.err=r.err||"Giriş yapılamadı.";render();return}
+    V.busy="Giriş yapılıyor…";render();idpFirebase(r)};
+  try{TFGiris.basla(p)}catch(e){V.busy="";V.err="Giriş başlatılamadı.";render()}}
+function idpErr(e){var m=String(e&&e.msg||"");
+  if(/OPERATION_NOT_ALLOWED|INVALID_PROVIDER/.test(m))return"Bu giriş yöntemi şu an kullanılamıyor.";
+  if(/INVALID_IDP_RESPONSE|INVALID_ID_TOKEN|MISSING_OR_INVALID_NONCE/.test(m))return"Giriş doğrulanamadı; tekrar dene.";
+  return mailErr(e)}
+function idpFirebase(r){var del=V.mm==="del",old=myAuth(),body="id_token="+encodeURIComponent(r.tok)+"&providerId="+r.p+(r.nonce?"&nonce="+encodeURIComponent(r.nonce):"");
+  function istek(bag){var b={postBody:body,requestUri:"http://localhost",returnIdpCredential:true,returnSecureToken:true};if(bag)b.idToken=bag;
+    return idt("signInWithIdp",b).then(function(x){if(x&&x.errorMessage)throw{msg:x.errorMessage};return x})}
+  var cakisma=/FEDERATED_USER_ID_ALREADY_LINKED|EMAIL_EXISTS|CREDENTIAL_ALREADY_IN_USE/;
+  var p=!del&&old&&old.rt&&!old.em?auth().then(function(a){return istek(a.tok)}).then(null,function(e){if(cakisma.test(String(e&&e.msg)))return istek();throw e}):istek();
+  p.then(function(x){if(!x.idToken)throw{msg:"Bu mail adresiyle daha önce mail ve şifreyle hesap açılmış. Mail ile giriş yap."};
+      var n=tokOf(x,x.email||(r.p==="apple.com"?"Apple hesabı":"Google hesabı"));n.pv=r.p;
+      if(del){if(!old||old.uid!==n.uid)throw{msg:"Doğrulanan hesap bu hesap değil."};setAuth(n);return hesapSil(n,r.kod).then(function(){return"sil"})}
+      return(old&&old.rt&&!old.em&&old.uid!==n.uid?orgCarry(n):Promise.resolve()).then(function(){setAuth(n);return orgMine()}).then(function(c){return[n,c]})})
+   .then(function(v){if(v==="sil")return;var bk=V.bk,nx=V.nx;OMSG="Giriş yapıldı: "+v[0].em+(v[1]?" · "+v[1]+" organizasyonun listeye eklendi.":"");V.pubs=null;V.pl=0;
+      if(bk){V=bk;render()}else if(nx)orgOpen(nx);else go("org")},
+     function(e){V.busy="";V.err=idpErr(e);render()})}
