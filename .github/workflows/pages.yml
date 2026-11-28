@@ -1,5 +1,5 @@
 name: Web sayfaları (GitHub Pages)
-# Gizlilik ve destek sayfaları: https://sviappdeveloper-sketch.github.io/ps-turnuva/
+# Gizlilik ve destek sayfaları: https://sviapp.com/ps-turnuva/
 on:
   push:
     branches: [main]
