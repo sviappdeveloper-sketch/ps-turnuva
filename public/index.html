@@ -209,6 +209,7 @@ function inp(id,v){return'<input id="'+id+'" type="number" inputmode="numeric" m
 function head(t,back,right){return'<div class="top"><button class="back" onclick="'+(back||"go(\'menu\')")+'">← '+(back?"Geri":"Ana menü")+'</button>'+(right||"")+'</div><h1 style="margin-bottom:6px">'+t+"</h1>"}
 function menu(){
   var ids=Object.keys(DB.tours),c=DB.cur&&DB.tours[DB.cur],h='<div class="hero"><img src="logo.png" alt=""><h1>Turnuva Fikstürü</h1><div class="mu">Arkadaşlarınla turnuva kur, fikstürü ve puan durumunu takip et.</div></div>';
+  if(window.uyeDugmeleri)h+=uyeDugmeleri();
   if(c){var st=statusOf(c);if(!st.done)h+='<button class="big" onclick="openT(\''+c.id+'\')"><span class="ic">▶</span><span>Devam et: '+esc(c.name)+'<small>'+(c.mode==="eleme"?"Turnuva":"Lig")+" · "+st.d+"/"+st.n+" maç oynandı</small></span></button>"}
   h+='<button class="big" onclick="newT(\'lig\')"><span class="ic">📋</span><span>Lig Fikstürü<small>Herkes herkesle oynar, puan tablosu</small></span></button>';
   h+='<button class="big" onclick="newT(\'eleme\')"><span class="ic">🏆</span><span>Turnuva Fikstürü<small>Eleme usulü, kaybeden elenir, final oynanır</small></span></button>';
@@ -370,6 +371,7 @@ function render(){
   else if(V.v==="hist")h=hist();
   else if(V.v==="stats")h=stats();
   else if(V.v.slice(0,3)==="org")h=orgRender();
+  else if(V.v==="hesap")h=hesapV();
   else if(V.v==="free")h=freeV();
   else if(V.v==="pay")h=payV();
   else if(V.v==="pview")h=viewV();
@@ -385,4 +387,5 @@ function render(){
 document.addEventListener("focusin",function(e){var t=e.target;if(t.type==="number"&&t.value==="0")t.value=""});
 document.addEventListener("focusout",function(e){var t=e.target;if(t.type==="number"&&t.value==="")t.value="0"});
 window.addEventListener("load",render);
-</script><script src="png.js"></script><script src="org.js"></script><script src="pay.js"></script></body></html>
+</script><script src="png.js"></script><script src="org.js"></script><script src="pay.js"></script>
+<script src="uye.js"></script></body></html>

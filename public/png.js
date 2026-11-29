@@ -37,6 +37,7 @@ function pngMake(title,sub,blocks){
   x.fillStyle=C.mu;x.font="600 26px "+PF;x.textAlign="center";x.fillText("Turnuva Fikstürü · "+day(Date.now()),W/2,H-36);x.textAlign="left";
   return cv}
 function pngShare(title,sub,blocks,name){
+  if(window.uyeIste&&!uyeIste("PNG almak için üye ol ya da giriş yap."))return;   // PNG yalnızca üyeler için
   var cv=pngMake(title,sub,blocks),url=cv.toDataURL("image/png"),b64=url.split(",")[1];
   name=(String(name||"turnuva").replace(/[^\wçğıöşüÇĞİÖŞÜ-]+/g,"-").replace(/-+/g,"-").slice(0,60)||"turnuva")+".png";
   try{if(window.TFPaylas&&window.TFPaylas.png){window.TFPaylas.png(b64,name);return}}catch(e){}

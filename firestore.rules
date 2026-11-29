@@ -1,5 +1,6 @@
 rules_version = '2';
 // Turnuva Fikstürü · Organizasyonlar
+// yedek/{uid}           : üye yedeği (t, n, tn, cihaz) + p/{i} parçaları (s)
 // orgs/{kod}            : organizasyon (ad, pub, owner, upd, d=JSON veri; bas/bit=tarihler; oy/mt/sp=özet)
 // orgs/{kod}/eds/{uid}  : yönetici şifresini girenler (p=şifre, n=ad)
 // orgs/{kod}/vw/{uid}   : kapalı organizasyonu izleme şifresiyle açanlar
@@ -8,6 +9,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
     function signed() { return request.auth != null; }
+    function uyeMi() { return signed() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
     function orgOf(id) { return get(/databases/$(db)/documents/orgs/$(id)).data; }
     function secOf(id) { return get(/databases/$(db)/documents/sec/$(id)).data; }
     function isOwner(id) { return signed() && orgOf(id).owner == request.auth.uid; }
@@ -19,7 +21,8 @@ service cloud.firestore {
       allow get: if resource.data.pub == true || (signed() && resource.data.owner == request.auth.uid) || isEd(id) || isVw(id);
       // herkese açıklar herkese; kurucu kendi organizasyonlarını (mail ile girişte başka telefondan) listeleyebilir
       allow list: if resource.data.pub == true || (signed() && resource.data.owner == request.auth.uid);
-      allow create: if signed() && request.resource.data.owner == request.auth.uid && id.size() >= 6 && id.size() <= 12 && okData(request.resource.data);
+      // yeni organizasyon yalnızca üyeler (mail, Google, Apple) kurabilir
+      allow create: if uyeMi() && request.resource.data.owner == request.auth.uid && id.size() >= 6 && id.size() <= 12 && okData(request.resource.data);
       // kurucu her şeyi değiştirir (mail hesabına geçerken sahipliği de devreder); yönetici sahipliği ve görünürlüğü değiştiremez
       allow update: if signed() && okData(request.resource.data)
         && request.resource.data.owner is string && request.resource.data.owner.size() > 0
@@ -48,6 +51,13 @@ service cloud.firestore {
     match /sec/{id} {
       allow get, update, delete: if isOwner(id);
       allow create: if signed() && getAfter(/databases/$(db)/documents/orgs/$(id)).data.owner == request.auth.uid;
+    }
+    // yedek/{uid} : üyenin kendi yedeği (özet) ve yedek/{uid}/p/{i} parçaları; yalnızca sahibi okur ve yazar
+    match /yedek/{uid} {
+      allow read, write: if uyeMi() && request.auth.uid == uid;
+      match /p/{i} {
+        allow read, write: if uyeMi() && request.auth.uid == uid;
+      }
     }
   }
 }

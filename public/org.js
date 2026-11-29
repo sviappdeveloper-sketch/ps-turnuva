@@ -107,18 +107,18 @@ function orgRender(){
   if(V.v==="orgnew")return orgNewV();
   if(V.v==="orgjoin")return orgJoinV();
   if(V.v==="orgmail")return orgMailV();
+  if(V.v==="orguye")return head("Yeni organizasyon","go(\'org\')")+'<div class="card" style="text-align:left">Yeni organizasyon kurmak için üye ol ya da giriş yap.</div>'+uyeDugmeleri();
   if(V.v==="orgv")return orgV();
   return orgHome()}
 function noServer(){return'<div class="card"><b>Sunucu bağlantısı henüz ayarlanmadı.</b><div class="mu" style="text-align:left;margin-top:6px">Organizasyonlar internet üzerinden paylaşıldığı için ortak bir sunucu gerekiyor. Uygulamanın bir sonraki sürümünde açılacak.</div></div>'}
 function orgHome(){var h=head("Organizasyon");
   if(!fbOk())return h+noServer();
   if(OMSG)h+='<div class="card" style="text-align:left">'+esc(OMSG)+' <button class="g" onclick="OMSG=\'\';render()">Tamam</button></div>';
-  var em=myMail();
-  if(em)h+='<div class="card"><div class="it"><div style="text-align:left;word-break:break-all">📧 <b>'+esc(em)+'</b></div><button class="'+(V.mo?"w":"g")+'" onclick="mailOut()">'+(V.mo?"Çıkılsın mı?":"Çıkış yap")+'</button></div><div class="btns"><button class="d" onclick="V={v:\'orgmail\',mm:\'del\',em:myMail()};render()">Hesabı sil</button></div></div>';
-  else h+='<button class="big" onclick="mailOpen()"><span class="ic">👤</span><span>'+girisTx()+'</span></button>';
+  h+=uyeDugmeleri();
   h+='<button class="big" onclick="orgNew()"><span class="ic">➕</span><span>Yeni organizasyon</span></button>';
   h+='<div class="card"><div class="lbl" style="margin-top:0">Kodla aç</div><div class="row"><input type="text" id="oc" placeholder="Örn. K7M2QX" autocapitalize="characters" style="text-transform:uppercase" value="'+esc(V.oc||"")+'" oninput="V.oc=this.value" onkeydown="if(event.key===\'Enter\')orgOpen(this.value)"><button onclick="orgOpen(V.oc)">Aç</button></div></div>';
   // Başlayacak / Devam eden / Biten
+  if(!V.oz){V.oz=1;orgOzetYenile()}
   var my=Object.keys(DB.orgs).sort(function(a,b){return(DB.orgs[b].used||0)-(DB.orgs[a].used||0)});
   var pubs=V.pubs&&V.pubs.filter?V.pubs.filter(function(p){return!DB.hid[p.id]}):[],say={bas:0,dev:0,bit:0};
   var gor={};my.forEach(function(id){gor[id]=1;say[orgDurum(DB.orgs[id])]++});pubs.forEach(function(p){if(!gor[p.id])say[orgDurum(p)]++});
@@ -144,7 +144,7 @@ function orgPubs(){api("POST",":runQuery",{structuredQuery:{from:[{collectionId:
     L.sort(function(a,b){return b.upd-a.upd});if(V.v==="org"){V.pubs=L;render()}},function(e){if(V.v==="org"){V.pubs={err:errTx(e)};render()}})}
 
 // yeni organizasyon formu
-function orgNew(){V={v:"orgnew",name:"",bas:"",bit:"",teams:[],ng:2,adv:2,gl:2,kl:2,fs:true,pub:true,man:false,ep:pin(),vp:pin(),err:""};render()}
+function orgNew(){if(!uye()){V={v:"orguye"};render();return}V={v:"orgnew",name:"",bas:"",bit:"",teams:[],ng:2,adv:2,gl:2,kl:2,fs:true,pub:true,man:false,ep:pin(),vp:pin(),err:""};render()}
 function onm(){var e=$("#tn");if(e)V.name=e.value;e=$("#ob");if(e)V.bas=e.value;e=$("#obt");if(e)V.bit=e.value;e=$("#ep");if(e)V.ep=e.value;e=$("#vp");if(e)V.vp=e.value}
 function oset(k,v){onm();V[k]=v;render()}
 function oadd(){onm();var e=$("#nm"),v=e.value.trim();if(!v)return;if(kotu(v)){V.err=KOTU_TX;render();return}if(V.teams.some(function(p){return canon(p)===canon(v)})){V.err="Bu takım zaten listede.";render();return}V.teams.push(v);V.err="";render();$("#nm").focus()}
@@ -167,7 +167,6 @@ function orgNewV(){var h=head("Yeni organizasyon","go(\'org\')");
   h+='<div class="lbl">Görünürlük</div>'+seg("pub",[[true,"🌍 Herkese açık"],[false,"🔒 Kapalı"]]);
   h+='<div class="lbl">Yönetici şifresi</div><input type="text" id="ep" inputmode="numeric" value="'+esc(V.ep)+'">';
   if(!V.pub)h+='<div class="lbl">İzleme şifresi</div><input type="text" id="vp" inputmode="numeric" value="'+esc(V.vp)+'">';
-  if(!myMail())h+='<button class="g" style="width:100%;margin-top:12px" onclick="onm();mailOpen()">👤 '+girisTx()+'</button>';
   h+="</div>";
   h+='<div class="card"><h2 style="margin-top:0">Takımlar ('+V.teams.length+')</h2><div class="row"><input type="text" id="nm" placeholder="Takım ya da oyuncu adı" onkeydown="if(event.key===\'Enter\')oadd()"><button onclick="oadd()">Ekle</button></div><div style="margin-top:10px">';
   V.teams.forEach(function(p,i){h+='<span class="chip">'+esc(p)+'<b onclick="odel('+i+')" aria-label="Sil">✕</b></span>'});
@@ -177,7 +176,7 @@ function orgNewV(){var h=head("Yeni organizasyon","go(\'org\')");
   h+='<div class="mu" style="text-align:left">Organizasyon kurarak küfür, hakaret ya da uygunsuz içerik paylaşmayacağını kabul edersin. Bildirilen uygunsuz içerik 24 saat içinde kaldırılır ve paylaşanın erişimi engellenebilir.</div>';
   h+='<button style="width:100%;padding:14px" '+(V.busy?"disabled":"")+' onclick="orgCreate()">'+(V.busy||(V.man?"Organizasyonu kur ve grupları diz":"Kurayı çek ve organizasyonu başlat"))+"</button>";
   return h}
-function orgCreate(){onm();var n=V.teams.length;
+function orgCreate(){if(!uye()){V={v:"orguye"};render();return}onm();var n=V.teams.length;
   var e=!V.name.trim()?"Organizasyona bir ad ver.":kotu(V.name)||V.teams.some(kotu)?KOTU_TX:n<V.ng*2?V.ng+" grup için en az "+V.ng*2+" takım gerekir.":Math.floor(n/V.ng)<=V.adv&&V.ng>1?"Her grupta çıkan takım sayısından fazla takım olmalı; takım ekle ya da grup sayısını azalt.":V.ng===1&&n<=V.adv?"En az "+(V.adv+1)+" takım gerekir.":!/^\S{4,}$/.test(V.ep)?"Yönetici şifresi en az 4 karakter olmalı.":!V.pub&&!/^\S{4,}$/.test(V.vp)?"İzleme şifresi en az 4 karakter olmalı.":V.bas&&V.bit&&V.bit<V.bas?"Bitiş tarihi başlangıçtan önce olamaz.":"";
   if(e){V.err=e;render();return}
   var o={v:1,teams:V.teams.slice(),ng:V.ng,adv:V.adv,gl:V.gl,kl:V.kl,fs:!!V.fs,created:Date.now(),updated:Date.now()};orgBuild(o);
@@ -195,7 +194,7 @@ function orgJoinV(){var h=head("Organizasyona katıl","go(\'org\')");
   h+='<div class="mu" style="color:var(--rd);text-align:left">'+esc(V.err||"")+'</div><div class="btns"><button class="g" onclick="orgJoin(0)">👁 İzleyici olarak</button><button onclick="orgJoin(1)">✏️ Yönetici olarak</button></div>'
     +'<button class="g" style="width:100%;margin-top:8px" onclick="orgForgot()">Şifremi unuttum</button></div>';
   if(V.fp)h+='<div class="card" style="text-align:left">Şifreleri organizasyonu kuran kişi görebilir; ondan iste.'
-    +(myMail()?"":'<div style="margin-top:8px">Organizasyonu sen kurduysan ve hesabınla (mail, Google ya da Apple) giriş yaptıysan yeniden giriş yap; şifreler Bilgi sekmesinde görünür.</div><button style="width:100%;margin-top:8px" onclick="mailOpen(V.code)">👤 Giriş yap</button>')+"</div>";
+    +(myMail()?"":'<div style="margin-top:8px">Organizasyonu sen kurduysan ve hesabınla (mail, Google ya da Apple) giriş yaptıysan yeniden giriş yap; şifreler Bilgi sekmesinde görünür.</div><button style="width:100%;margin-top:8px" onclick="girisAc(\'in\')">🔑 Giriş yap</button>')+"</div>";
   return h}
 function orgForgot(){var e=$("#jc");if(e)V.code=e.value.trim().toUpperCase();e=$("#jp");if(e)V.pw=e.value;V.fp=!V.fp;render()}
 function orgJoin(ed){var id=$("#jc").value.trim().toUpperCase(),p=$("#jp").value.trim(),n=$("#jn").value.trim();V.code=id;V.pw=p;V.nm=n;
@@ -240,7 +239,7 @@ function orgKOV(ce){var h="";
     return h}
   h+='<div class="btns" style="margin:0 0 6px"><button class="g" onclick="orgPng(\'ko\')">📤 Eleme maçları PNG</button></div>';
   S=O.ko;S.org=1;S.ro=!ce;h+=fix();return h}
-function orgPng(k){var sub=O.name&&OM.id?"Kod "+OM.id:"";
+function orgPng(k){if(!uyeIste("PNG almak için üye ol ya da giriş yap."))return;var sub=O.name&&OM.id?"Kod "+OM.id:"";
   if(k==="st"){var b=[];O.groups.forEach(function(g){b.push({t:"h",x:g.n+" Grubu"});withS(g,function(){var B=blkStand([]);B.hd[1]="Takım";B.q=[];for(var i=0;i<O.adv;i++)B.q.push(i);b.push(B)})});
     pngShare(O.name,"Puan durumu · "+sub,b,O.name+"-puan-durumu")}
   else if(k==="gm"){var G=O.groups[Math.min(V.g||0,O.groups.length-1)];pngShare(O.name,G.n+" Grubu maçları · "+sub,withS(G,blkFix),O.name+"-"+G.n+"-grubu")}
@@ -264,7 +263,7 @@ function orgInfo(ce){if(V.ge&&ce)return geView();var h='<div class="card"><div c
   if(V.sec&&!V.sec.err){h+='<div class="lbl">Yönetici şifresi</div><div class="row"><input type="text" id="se" value="'+esc(V.sec.e)+'"><button onclick="orgPw()">Değiştir</button></div>';
     if(!O.pub)h+='<div class="lbl">İzleme şifresi</div><div class="row"><input type="text" id="sv" value="'+esc(V.sec.v)+'"><button onclick="orgPw()">Değiştir</button></div>';}
   else if(V.sec&&V.sec.err)h+='<div class="mu" style="color:var(--rd)">'+esc(V.sec.err)+"</div>";
-  if(!myMail())h+='<button class="g" style="width:100%;margin-top:8px" onclick="mailOpen(OM.id)">👤 '+girisTx()+'</button>';
+  if(!uye())h+='<div style="margin-top:10px">'+uyeDugmeleri()+"</div>";
   h+='<div class="lbl">Yöneticiler</div>';
   if(!V.eds)h+='<div class="mu">Yükleniyor…</div>';else if(!V.eds.length)h+='<div class="mu" style="text-align:left">Henüz yönetici yok.</div>';
   else V.eds.forEach(function(e,i){h+='<div class="it" style="margin:6px 0"><span><b>'+esc(e.n)+'</b> <span class="mu" style="margin:0">'+(e.t?day(e.t):"")+'</span></span><button class="d" onclick="orgKick('+i+')">'+(V.kk===i?"Emin misin?":"Yetkiyi al")+"</button></div>"});
@@ -344,7 +343,7 @@ var DURUM=[["bas","Başlayacak"],["dev","Devam eden"],["bit","Biten"]];
 // Giriş yap: başka telefonda da aynı hesap açılır; kurduğun organizasyonlar listeye gelir. Bu telefonda anonim
 // hesapla kurulmuş organizasyonlar varsa giriş yapılan hesaba taşınır.
 function mailErr(e){var m=String(e&&e.msg||"");
-  if(/EMAIL_EXISTS/.test(m))return"Bu mail ile zaten bir hesap var; Giriş yap'ı seç.";
+  if(/EMAIL_EXISTS/.test(m))return"Bu mail ile zaten üyelik var; Giriş yap'ı seç.";
   if(/EMAIL_NOT_FOUND|INVALID_PASSWORD|INVALID_LOGIN_CREDENTIALS/.test(m))return"Mail ya da şifre yanlış.";
   if(/WEAK_PASSWORD/.test(m))return"Şifre en az 6 karakter olmalı.";
   if(/INVALID_EMAIL|MISSING_EMAIL/.test(m))return"Mail adresi geçersiz.";
@@ -354,29 +353,33 @@ function mailErr(e){var m=String(e&&e.msg||"");
   if(/CREDENTIAL_TOO_OLD|TOKEN_EXPIRED/.test(m))return"Oturum eskidi; tekrar dene.";
   return errTx(e)}
 function mailOpen(nx){var bk=V.v==="orgnew"?V:null;V={v:"orgmail",mm:"in",em:"",nx:nx||"",bk:bk};window.scrollTo(0,0);render()}
-function mailBack(){var bk=V.bk,nx=V.nx;if(bk){V=bk;render()}else if(nx&&O&&OM.id===nx){V={v:"orgv",ot:2};render()}else if(nx)orgOpen(nx);else go("org")}
+// giriş / üyelik bitince geldiğin yere dön; sonra yedek kontrolü (uye.js → uyeGirdi)
+function girisSonra(msg){var bk=V.bk,nx=V.nx,once=V.once;OMSG=msg;V.pubs=null;V.pl=0;
+  if(bk){V=bk;render()}else if(nx)orgOpen(nx);else if(once&&once.v==="orguye")orgNew();else if(once&&once.v&&once.v!=="org"){V=once;render()}else go("org");
+  if(window.uyeGirdi)setTimeout(uyeGirdi,300)}
+function mailBack(){var bk=V.bk,nx=V.nx;if(V.once&&!bk&&!nx){oncekine();return}if(bk){V=bk;render()}else if(nx&&O&&OM.id===nx){V={v:"orgv",ot:2};render()}else if(nx)orgOpen(nx);else go("org")}
 function mailMode(m){var e=$("#me");if(e)V.em=e.value;V.mm=m;V.err="";V.inf="";render()}
-function orgMailV(){if(V.mm==="del")return mailDelV();var h=head(idpVar()?"Giriş yap":"Mail ile devam et","mailBack()"),up=V.mm==="up",ip=idpVar();
+function orgMailV(){if(V.mm==="del")return mailDelV();var up=V.mm==="up",ip=idpVar(),h=head(up?"Üye ol":"Giriş yap","mailBack()");
+  if(V.mesaj)h+='<div class="card" style="text-align:left">'+esc(V.mesaj)+"</div>";
   if(ip){h+='<div class="card">'+idpDugmeler("")+'</div>';if(V.err&&V.ie)h+='<div class="mu" style="color:var(--rd);text-align:left">'+esc(V.err)+"</div>"}
-  h+='<div class="card">'+(ip?'<div class="lbl" style="margin-top:0">Mail ile</div>':"")+'<div class="seg"><button class="'+(up?"":"on")+'" onclick="mailMode(\'in\')">Giriş yap</button><button class="'+(up?"on":"")+'" onclick="mailMode(\'up\')">Hesap oluştur</button></div>';
+  h+='<div class="card">'+(ip?'<div class="lbl" style="margin-top:0">Mail ile</div>':"")+'<div class="seg"><button class="'+(up?"":"on")+'" onclick="mailMode(\'in\')">Giriş yap</button><button class="'+(up?"on":"")+'" onclick="mailMode(\'up\')">Üye ol</button></div>';
   h+='<div class="lbl">Mail</div><input type="email" id="me" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="ornek@mail.com" value="'+esc(V.em||"")+'">';
   h+='<div class="lbl">Şifre</div><input type="password" id="mp" autocomplete="'+(up?"new-password":"current-password")+'" placeholder="'+(up?"En az 6 karakter":"")+'" onkeydown="if(event.key===\'Enter\')mailGo()">';
   if(V.err&&!V.ie)h+='<div class="mu" style="color:var(--rd);text-align:left">'+esc(V.err)+"</div>";
   if(V.inf)h+='<div class="mu" style="text-align:left">'+esc(V.inf)+"</div>";
-  h+='<button style="width:100%;margin-top:10px" '+(V.busy?"disabled":"")+' onclick="mailGo()">'+esc(V.busy||(up?"Hesap oluştur":"Giriş yap"))+"</button>";
+  h+='<button style="width:100%;margin-top:10px" '+(V.busy?"disabled":"")+' onclick="mailGo()">'+esc(V.busy||(up?"Üye ol":"Giriş yap"))+"</button>";
   if(!up)h+='<button class="g" style="width:100%;margin-top:8px" '+(V.busy?"disabled":"")+' onclick="mailForgot()">Şifremi unuttum</button>';
   return h+"</div>"}
 function mailVal(){var e=$("#me"),em=(e?e.value:V.em||"").trim().toLowerCase();V.em=em;return/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)?em:""}
 function mailGo(){var em=mailVal(),pw=($("#mp")||{}).value||"";V.inf="";V.ie=0;
   if(!em){V.err="Mail adresi geçersiz.";render();return}
   if(pw.length<6){V.err="Şifre en az 6 karakter olmalı.";render();return}
-  var old=myAuth(),up=V.mm==="up";V.err="";V.busy=up?"Hesap oluşturuluyor…":"Giriş yapılıyor…";render();
+  var old=myAuth(),up=V.mm==="up";V.err="";V.busy=up?"Üyelik oluşturuluyor…":"Giriş yapılıyor…";render();
   var p=up&&old&&old.rt&&!old.em?auth().then(function(a){return idt("update",{idToken:a.tok,email:em,password:pw,returnSecureToken:true})})
     :idt(up?"signUp":"signInWithPassword",{email:em,password:pw,returnSecureToken:true});
   p.then(function(r){var n=tokOf(r,em);
       return(old&&old.rt&&!old.em&&old.uid!==n.uid?orgCarry(n):Promise.resolve()).then(function(){setAuth(n);return orgMine()})})
-   .then(function(c){var bk=V.bk,nx=V.nx;OMSG=(up?"Hesabın oluşturuldu: ":"Giriş yapıldı: ")+em+(c?" · "+c+" organizasyonun listeye eklendi.":"");V.pubs=null;V.pl=0;
-      if(bk){V=bk;render()}else if(nx)orgOpen(nx);else go("org")},
+   .then(function(c){girisSonra((up?"Üyeliğin oluşturuldu: ":"Giriş yapıldı: ")+em+(c?" · "+c+" organizasyonun listeye eklendi.":""))},
      function(e){V.busy="";V.err=mailErr(e);render()})}
 function mailForgot(){var em=mailVal();if(!em){V.err="Önce mail adresini yaz.";render();return}
   V.err="";V.inf="";V.busy="Gönderiliyor…";render();
@@ -384,7 +387,7 @@ function mailForgot(){var em=mailVal();if(!em){V.err="Önce mail adresini yaz.";
     function(e){V.busy="";V.err=mailErr(e);render()})}
 function mailOut(){if(V.mo!==1){V.mo=1;render();setTimeout(function(){if(V.mo===1){V.mo=0;render()}},3500);return}V.mo=0;
   Object.keys(DB.orgs).forEach(function(id){if(DB.orgs[id].role==="owner")delete DB.orgs[id]});store();setAuth(null);
-  OMSG="Çıkış yapıldı. Mail ile tekrar giriş yapınca organizasyonların geri gelir.";V.pubs=null;V.pl=0;render()}
+  OMSG="Çıkış yapıldı. Tekrar giriş yapınca organizasyonların ve yedeğin geri gelir.";V.pubs=null;V.pl=0;if(V.v==="hesap")go("org");else render()}
 function ownQ(uid){return{structuredQuery:{from:[{collectionId:"orgs"}],where:{fieldFilter:{field:{fieldPath:"owner"},op:"EQUAL",value:{stringValue:uid}}},limit:300}}}
 // anonim hesabın organizasyonlarını ve yöneticilik / izleme üyeliklerini giriş yapılan hesaba taşır
 function orgCarry(n){return auth().then(function(a){var hasOwn=Object.keys(DB.orgs).some(function(id){return DB.orgs[id].role==="owner"});
@@ -434,7 +437,9 @@ function mailDel(){var em=V.em,pw=($("#mp")||{}).value||"";if(!pw){V.err="Şifre
 function hesapSil(n,appleKod){
   return api("POST",":runQuery",ownQ(n.uid)).then(function(rs){var w=[];(rs||[]).forEach(function(r){if(!r.document)return;var id=r.document.name.split("/").pop();
         w.push({delete:DNAME("/sec/"+id)},{delete:DNAME("/orgs/"+id)});delete DB.orgs[id]});
-      return w.length?api("POST",":commit",{writes:w}):null})
+      // yedeği de silinir
+      return api("GET","/yedek/"+n.uid).then(function(d){var k=+fr(d.fields).n||0;for(var i=0;i<k;i++)w.push({delete:DNAME("/yedek/"+n.uid+"/p/"+i)});w.push({delete:DNAME("/yedek/"+n.uid)})},function(){})
+        .then(function(){DB.yk=null;DB.yt=0;return w.length?api("POST",":commit",{writes:w}):null})})
     .then(function(){return appleKod?idt("revokeToken",{idToken:n.tok,providerId:"apple.com",tokenType:"CODE",token:appleKod}).then(null,function(){}):null})
     .then(function(){return idt("delete",{idToken:n.tok})})
     .then(function(){store();setAuth(null);OMSG="Hesabın silindi.";go("org")})}
@@ -468,6 +473,12 @@ function idpFirebase(r){var del=V.mm==="del",old=myAuth(),body="id_token="+encod
       var n=tokOf(x,x.email||(r.p==="apple.com"?"Apple hesabı":"Google hesabı"));n.pv=r.p;
       if(del){if(!old||old.uid!==n.uid)throw{msg:"Doğrulanan hesap bu hesap değil."};setAuth(n);return hesapSil(n,r.kod).then(function(){return"sil"})}
       return(old&&old.rt&&!old.em&&old.uid!==n.uid?orgCarry(n):Promise.resolve()).then(function(){setAuth(n);return orgMine()}).then(function(c){return[n,c]})})
-   .then(function(v){if(v==="sil")return;var bk=V.bk,nx=V.nx;OMSG="Giriş yapıldı: "+v[0].em+(v[1]?" · "+v[1]+" organizasyonun listeye eklendi.":"");V.pubs=null;V.pl=0;
-      if(bk){V=bk;render()}else if(nx)orgOpen(nx);else go("org")},
+   .then(function(v){if(v==="sil")return;girisSonra("Giriş yapıldı: "+v[0].em+(v[1]?" · "+v[1]+" organizasyonun listeye eklendi.":""))},
      function(e){V.busy="";V.err=idpErr(e);render()})}
+
+// listedeki organizasyonların özetini (oynanan maç, şampiyon, tarihler) sunucudan tazeler; eski sürümden kalan
+// kayıtlarda özet olmadığı için hepsi "Başlayacak" görünüyordu. Sıralamayı bozmamak için "used" değişmez.
+function orgOzetYenile(){var ids=Object.keys(DB.orgs);if(!ids.length||!fbOk())return;
+  auth().then(function(){return Promise.all(ids.map(function(id){return api("GET","/orgs/"+id).then(function(d){
+      var r=DB.orgs[id];if(!r)return;var m=orgMemo(fr(d.fields));for(var k in m)r[k]=m[k]},function(){})}))})
+    .then(function(){store();if(window.ntSync)ntSync();if(V.v==="org")render()},function(){})}
