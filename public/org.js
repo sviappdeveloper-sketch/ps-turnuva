@@ -359,7 +359,7 @@ function girisSonra(msg){var bk=V.bk,nx=V.nx,once=V.once;OMSG=msg;V.pubs=null;V.
   if(window.uyeGirdi)setTimeout(uyeGirdi,300)}
 function mailBack(){var bk=V.bk,nx=V.nx;if(V.once&&!bk&&!nx){oncekine();return}if(bk){V=bk;render()}else if(nx&&O&&OM.id===nx){V={v:"orgv",ot:2};render()}else if(nx)orgOpen(nx);else go("org")}
 function mailMode(m){var e=$("#me");if(e)V.em=e.value;V.mm=m;V.err="";V.inf="";render()}
-function orgMailV(){if(V.mm==="del")return mailDelV();var up=V.mm==="up",ip=idpVar(),h=head(up?"Üye ol":"Giriş yap","mailBack()");
+function orgMailV(){if(V.mm==="del")return mailDelV();var up=V.mm==="up",ip=idpVar(),h=head("Giriş yap / Üye ol","mailBack()");
   if(V.mesaj)h+='<div class="card" style="text-align:left">'+esc(V.mesaj)+"</div>";
   if(ip){h+='<div class="card">'+idpDugmeler("")+'</div>';if(V.err&&V.ie)h+='<div class="mu" style="color:var(--rd);text-align:left">'+esc(V.err)+"</div>"}
   h+='<div class="card">'+(ip?'<div class="lbl" style="margin-top:0">Mail ile</div>':"")+'<div class="seg"><button class="'+(up?"":"on")+'" onclick="mailMode(\'in\')">Giriş yap</button><button class="'+(up?"on":"")+'" onclick="mailMode(\'up\')">Üye ol</button></div>';

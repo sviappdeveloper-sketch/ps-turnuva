@@ -8,10 +8,10 @@
 // =====================================================================
 function uye(){var a=myAuth();return!!(a&&a.rt&&(a.em||a.pv))}
 function uyeAd(){var a=myAuth()||{};return a.em||(a.pv==="apple.com"?"Apple hesabı":a.pv==="google.com"?"Google hesabı":"")}
-// Üye ol / Giriş yap düğmeleri (üyeyse Hesabım düğmesi)
+// Tek düğme: Giriş yap / Üye ol (aynı sayfa; Google/Apple ikisini birden yapar, mailde sayfadaki seçici) — üyeyse Hesabım
 function uyeDugmeleri(){
   if(uye())return'<button class="big alt" onclick="hesapAc()"><span class="ic">👤</span><span>Hesabım<small>'+esc(uyeAd())+(DB.yt?" · Son yedek: "+yedekZaman(DB.yt):"")+"</small></span></button>";
-  return'<div class="btns" style="margin:0 0 10px"><button style="flex:1;padding:14px" onclick="girisAc(\'up\')">📝 Üye ol</button><button class="g" style="flex:1;padding:14px" onclick="girisAc(\'in\')">🔑 Giriş yap</button></div>'}
+  return'<button class="big alt" onclick="girisAc(\'in\')"><span class="ic">👤</span><span>Giriş yap / Üye ol<small>Hesabın yoksa aynı yerden üye olursun</small></span></button>'}
 function yedekZaman(t){try{return new Date(t).toLocaleString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return""}}
 // bulunduğun ekrana geri dönülebilsin diye önceki ekran saklanır
 function girisAc(m,msg){var once=V.v==="hesap"||V.v==="orgmail"?V.once:V;V={v:"orgmail",mm:m||"in",em:"",once:once,mesaj:msg||""};window.scrollTo(0,0);render()}
