@@ -235,7 +235,7 @@ public class MainActivity extends Activity {
     // ---------------- Google ile giriş (Credential Manager) ----------------
     // Firebase → Authentication → Sign-in method → Google → "Web SDK yapılandırması" içindeki Web istemci kimliği.
     // Boşken uygulamada Google düğmesi görünmez.
-    static final String GOOGLE_WEB_CLIENT_ID = "";
+    static final String GOOGLE_WEB_CLIENT_ID = "806039872963-kvlm76n16qr6lokd801f4acdl0jq42g1.apps.googleusercontent.com";
     private class Giris {
         @JavascriptInterface public String secenek() { return GOOGLE_WEB_CLIENT_ID.isEmpty() ? "" : "google"; }
         @JavascriptInterface public void basla(String p) { main.post(MainActivity.this::googleGiris); }

@@ -12,7 +12,7 @@ final class Giris: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationC
                    ASWebAuthenticationPresentationContextProviding {
   // Firebase → Proje ayarları → iOS uygulaması → GoogleService-Info.plist içindeki CLIENT_ID
   // (…apps.googleusercontent.com). Boşken iPhone'da yalnızca Apple düğmesi görünür.
-  static let googleIOSClientID = ""
+  static let googleIOSClientID = "806039872963-ot2n22r9di35jgdcatj4n9klbvp8k07j.apps.googleusercontent.com"
   static var secenekler: String { googleIOSClientID.isEmpty ? "apple" : "apple,google" }
 
   private weak var vc: UIViewController?
