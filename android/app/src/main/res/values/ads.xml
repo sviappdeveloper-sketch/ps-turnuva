@@ -5,5 +5,5 @@
     <string name="admob_app_id" translatable="false">ca-app-pub-5425620592844224~5587365916</string>
     <string name="ad_interstitial" translatable="false">ca-app-pub-5425620592844224/9070656217</string>
     <!-- Alt bant (banner) reklam birimi. Boşsa alt bant gösterilmez. Test: ca-app-pub-3940256099942544/9214589741 -->
-    <string name="ad_banner" translatable="false">ca-app-pub-5425620592844224/5291021869</string>
+    <string name="ad_banner" translatable="false"></string>
 </resources>
