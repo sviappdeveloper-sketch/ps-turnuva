@@ -246,9 +246,11 @@ public class MainActivity extends Activity {
     // Önce Credential Manager denenir. Bazı telefonlarda (ör. Xiaomi/HyperOS) pencere hiç açılmadan "iptal" ya da
     // yapılandırma hatası döner; o zaman klasik Google hesap seçicisine (GoogleSignIn) geçilir.
     private static final int RC_GOOGLE = 9001;
-    private long googleBas;
+    private long googleBas, eskiBas;
+    private String cmHata = "";
     private void googleGiris() {
         googleBas = android.os.SystemClock.elapsedRealtime();
+        cmHata = "";
         try {
             androidx.credentials.CredentialManager cm = androidx.credentials.CredentialManager.create(this);
             com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption opt =
@@ -266,6 +268,7 @@ public class MainActivity extends Activity {
                         } catch (Exception e) { googleEski(); }
                     }
                     @Override public void onError(androidx.credentials.exceptions.GetCredentialException e) {
+                        cmHata = e.getClass().getSimpleName().replace("GetCredential", "").replace("Exception", "") + (e.getMessage() == null ? "" : ": " + e.getMessage());
                         boolean hizli = android.os.SystemClock.elapsedRealtime() - googleBas < 2500;
                         // gerçekten kullanıcı kapattıysa sessizce dur; pencere hiç görünmeden döndüyse klasik seçiciye geç
                         if (e instanceof androidx.credentials.exceptions.GetCredentialCancellationException && !hizli) {
@@ -285,7 +288,7 @@ public class MainActivity extends Activity {
             com.google.android.gms.auth.api.signin.GoogleSignInClient c = com.google.android.gms.auth.api.signin.GoogleSignIn.getClient(this, gso);
             // her seferinde hesap seçtirmek için önceki oturum kapatılır
             c.signOut().addOnCompleteListener(t -> {
-                try { startActivityForResult(c.getSignInIntent(), RC_GOOGLE); }
+                try { eskiBas = android.os.SystemClock.elapsedRealtime(); startActivityForResult(c.getSignInIntent(), RC_GOOGLE); }
                 catch (Exception e) { googleHata("Google girişi başlatılamadı."); }
             });
         } catch (Exception e) {
@@ -293,7 +296,27 @@ public class MainActivity extends Activity {
         }
     }
     private void googleHata(String m) {
-        try { girisSonuc(new org.json.JSONObject().put("err", m)); } catch (Exception ignored) {}
+        String t = m + " [Teşhis: imza " + imzalar() + (cmHata.isEmpty() ? "" : " · CM " + cmHata) + "]";
+        try { girisSonuc(new org.json.JSONObject().put("err", t)); } catch (Exception ignored) {}
+    }
+    // Telefonun bu uygulamada gördüğü imza anahtarlarının SHA-1'i (ilk 4 bayt). Google girişi bunu Firebase'deki SHA-1'lerle karşılaştırır.
+    private String imzalar() {
+        try {
+            android.content.pm.Signature[] ss;
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                android.content.pm.SigningInfo si = getPackageManager().getPackageInfo(getPackageName(), android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo;
+                ss = si.hasMultipleSigners() ? si.getApkContentsSigners() : si.getSigningCertificateHistory();
+            } else {
+                ss = getPackageManager().getPackageInfo(getPackageName(), android.content.pm.PackageManager.GET_SIGNATURES).signatures;
+            }
+            StringBuilder sb = new StringBuilder();
+            for (android.content.pm.Signature g : ss) {
+                byte[] d = java.security.MessageDigest.getInstance("SHA-1").digest(g.toByteArray());
+                if (sb.length() > 0) sb.append(", ");
+                for (int i = 0; i < 4; i++) { if (i > 0) sb.append(':'); sb.append(String.format("%02X", d[i])); }
+            }
+            return sb.toString();
+        } catch (Exception e) { return "?"; }
     }
     @Override
     protected void onActivityResult(int rq, int rs, Intent d) {
@@ -307,7 +330,9 @@ public class MainActivity extends Activity {
             girisSonuc(new org.json.JSONObject().put("p", "google.com").put("tok", tok));
         } catch (com.google.android.gms.common.api.ApiException e) {
             int k = e.getStatusCode();
-            if (k == 12501 || k == 16) { try { girisSonuc(new org.json.JSONObject().put("iptal", 1)); } catch (Exception ignored) {} }
+            boolean hizli = android.os.SystemClock.elapsedRealtime() - eskiBas < 2500;
+            if ((k == 12501 || k == 16) && hizli) googleHata("Google hesap penceresi açılamadı (kod " + k + ").");
+            else if (k == 12501 || k == 16) { try { girisSonuc(new org.json.JSONObject().put("iptal", 1)); } catch (Exception ignored) {} }
             else if (k == 7) googleHata("İnternet bağlantısı yok; tekrar dene.");
             else if (k == 10) googleHata("Google girişi bu sürümde ayarlı değil (kod 10). Geliştiriciye bildir.");
             else googleHata("Google girişi yapılamadı (kod " + k + ").");
