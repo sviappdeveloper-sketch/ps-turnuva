@@ -15,7 +15,7 @@ function DNAME(p){return"projects/"+FB.projectId+"/databases/(default)/documents
 function jr(r){return r.text().then(function(t){var o={};try{o=t?JSON.parse(t):{}}catch(e){}if(!r.ok){var e=o.error||{};throw{st:r.status,code:e.status||"",msg:e.message||("HTTP "+r.status)}}return o})}
 function myAuth(){try{return JSON.parse(localStorage.getItem("tf-auth")||"null")}catch(e){return null}}
 function auth(){var a=myAuth();if(a&&a.tok&&a.exp>Date.now()+120000)return Promise.resolve(a);
-  var p=a&&a.rt?fetch("https://securetoken.googleapis.com/v1/token?key="+FB.apiKey,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(a.rt)}).then(jr).then(function(r){return{uid:r.user_id,tok:r.id_token,rt:r.refresh_token,exp:Date.now()+(+r.expires_in)*1000,em:a.em||"",pv:a.pv||""}},
+  var p=a&&a.rt?fetch("https://securetoken.googleapis.com/v1/token?key="+FB.apiKey,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(a.rt)}).then(jr).then(function(r){return{uid:r.user_id,tok:r.id_token,rt:r.refresh_token,exp:Date.now()+(+r.expires_in)*1000,em:a.em||"",pv:a.pv||"",ad:a.ad||""}},
       function(e){if(a.em&&e&&e.st===400){setAuth(null);throw{st:401,msg:"Mail oturumun kapandı (şifre değişmiş olabilir). Organizasyon bölümünden yeniden giriş yap."}}throw e})
     :idt("signUp",{returnSecureToken:true}).then(function(r){return tokOf(r,"")});
   return p.then(function(n){setAuth(n);return n})}
@@ -190,7 +190,7 @@ function orgCreate(){if(!uye()){V={v:"orguye"};render();return}onm();var n=V.tea
 function orgJoinV(){var h=head("Organizasyona katıl","go(\'org\')");
   h+='<div class="card"><div class="lbl" style="margin-top:0">Kod</div><input type="text" id="jc" value="'+esc(V.code||"")+'" style="text-transform:uppercase">';
   h+='<div class="lbl">Şifre</div><input type="text" id="jp" inputmode="numeric" placeholder="İzleme ya da yönetici şifresi" value="'+esc(V.pw||"")+'">';
-  h+='<div class="lbl">Adın (yönetici olacaksan)</div><input type="text" id="jn" placeholder="Kurucu yetkilileri bu adla görür" value="'+esc(V.nm||localStorage.getItem("tf-ad")||"")+'">';
+  h+='<div class="lbl">Adın (yönetici olacaksan)</div><input type="text" id="jn" placeholder="Kurucu yetkilileri bu adla görür" value="'+esc(V.nm||localStorage.getItem("tf-ad")||(myAuth()||{}).ad||"")+'">';
   h+='<div class="mu" style="color:var(--rd);text-align:left">'+esc(V.err||"")+'</div><div class="btns"><button class="g" onclick="orgJoin(0)">👁 İzleyici olarak</button><button onclick="orgJoin(1)">✏️ Yönetici olarak</button></div>'
     +'<button class="g" style="width:100%;margin-top:8px" onclick="orgForgot()">Şifremi unuttum</button></div>';
   if(V.fp)h+='<div class="card" style="text-align:left">Şifreleri organizasyonu kuran kişi görebilir; ondan iste.'
@@ -364,11 +364,12 @@ function girisSonra(msg){var bk=V.bk,nx=V.nx,once=V.once;OMSG=msg;V.pubs=null;V.
   if(bk){V=bk;render()}else if(nx)orgOpen(nx);else if(once&&once.v==="orguye")orgNew();else if(once&&once.v&&once.v!=="org"){V=once;render()}else go("org");
   if(window.uyeGirdi)setTimeout(uyeGirdi,300)}
 function mailBack(){var bk=V.bk,nx=V.nx;if(V.once&&!bk&&!nx){oncekine();return}if(bk){V=bk;render()}else if(nx&&O&&OM.id===nx){V={v:"orgv",ot:2};render()}else if(nx)orgOpen(nx);else go("org")}
-function mailMode(m){var e=$("#me");if(e)V.em=e.value;V.mm=m;V.err="";V.inf="";render()}
+function mailMode(m){var e=$("#me"),d=$("#mad");if(e)V.em=e.value;if(d)V.ad=d.value;V.mm=m;V.err="";V.inf="";render()}
 function orgMailV(){if(V.mm==="del")return mailDelV();var up=V.mm==="up",ip=idpVar(),h=head("Giriş yap / Üye ol","mailBack()");
   if(V.mesaj)h+='<div class="card" style="text-align:left">'+esc(V.mesaj)+"</div>";
   if(ip){h+='<div class="card">'+idpDugmeler("")+(V.busy&&V.ie?'<div class="mu" style="margin-top:8px">'+esc(V.busy)+"</div>":"")+'</div>';if(V.err&&V.ie)h+='<div class="mu" style="color:var(--rd);text-align:left">'+esc(V.err)+"</div>"}
   h+='<div class="card">'+(ip?'<div class="lbl" style="margin-top:0">Mail ile</div>':"")+'<div class="seg"><button class="'+(up?"":"on")+'" onclick="mailMode(\'in\')">Giriş yap</button><button class="'+(up?"on":"")+'" onclick="mailMode(\'up\')">Üye ol</button></div>';
+  if(up)h+='<div class="lbl">Adın</div><input type="text" id="mad" autocomplete="name" maxlength="40" placeholder="Örn. Ahmet Yılmaz" value="'+esc(V.ad||"")+'">';
   h+='<div class="lbl">Mail</div><input type="email" id="me" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="ornek@mail.com" value="'+esc(V.em||"")+'">';
   h+='<div class="lbl">Şifre</div><input type="password" id="mp" autocomplete="'+(up?"new-password":"current-password")+'" placeholder="'+(up?"En az 6 karakter":"")+'" onkeydown="if(event.key===\'Enter\')mailGo()">';
   if(V.err&&!V.ie)h+='<div class="mu" style="color:var(--rd);text-align:left">'+esc(V.err)+"</div>";
@@ -380,10 +381,13 @@ function mailVal(){var e=$("#me"),em=(e?e.value:V.em||"").trim().toLowerCase();V
 function mailGo(){var em=mailVal(),pw=($("#mp")||{}).value||"";V.inf="";V.ie=0;
   if(!em){V.err="Mail adresi geçersiz.";render();return}
   if(pw.length<6){V.err="Şifre en az 6 karakter olmalı.";render();return}
-  var old=myAuth(),up=V.mm==="up";V.err="";V.busy=up?"Üyelik oluşturuluyor…":"Giriş yapılıyor…";render();
+  var old=myAuth(),up=V.mm==="up",ad="";
+  if(up){var d=$("#mad");ad=adTemiz(d?d.value:V.ad);V.ad=ad;var ae=adHata(ad);if(ae){V.err=ae;render();return}}V.err="";V.busy=up?"Üyelik oluşturuluyor…":"Giriş yapılıyor…";render();
   var p=up&&old&&old.rt&&!old.em?auth().then(function(a){return idt("update",{idToken:a.tok,email:em,password:pw,returnSecureToken:true})})
     :idt(up?"signUp":"signInWithPassword",{email:em,password:pw,returnSecureToken:true});
-  p.then(function(r){var n=tokOf(r,em);
+  p.then(function(r){var n=tokOf(r,em);n.ad=r.displayName||"";
+      if(up&&ad)return idt("update",{idToken:n.tok,displayName:ad}).then(function(){n.ad=ad;return n},function(){n.ad=ad;return n});return n})
+   .then(function(n){
       return(old&&old.rt&&!old.em&&old.uid!==n.uid?orgCarry(n):Promise.resolve()).then(function(){setAuth(n);return orgMine()})})
    .then(function(c){girisSonra((up?"Üyeliğin oluşturuldu: ":"Giriş yapıldı: ")+em+(c?" · "+c+" organizasyonun listeye eklendi.":""))},
      function(e){V.busy="";V.err=mailErr(e);render()})}
@@ -478,7 +482,7 @@ function idpFirebase(r){var del=V.mm==="del",old=myAuth(),body="id_token="+encod
   var cakisma=/FEDERATED_USER_ID_ALREADY_LINKED|EMAIL_EXISTS|CREDENTIAL_ALREADY_IN_USE/;
   var p=!del&&old&&old.rt&&!old.em?auth().then(function(a){return istek(a.tok)}).then(null,function(e){if(cakisma.test(String(e&&e.msg)))return istek();throw e}):istek();
   p.then(function(x){if(!x.idToken)throw{msg:"Bu mail adresiyle daha önce mail ve şifreyle hesap açılmış. Mail ile giriş yap."};
-      var n=tokOf(x,x.email||(r.p==="apple.com"?"Apple hesabı":"Google hesabı"));n.pv=r.p;
+      var n=tokOf(x,x.email||(r.p==="apple.com"?"Apple hesabı":"Google hesabı"));n.pv=r.p;n.ad=adTemiz(x.displayName||x.fullName||[x.firstName,x.lastName].filter(Boolean).join(" ")||r.ad||"");
       if(del){if(!old||old.uid!==n.uid)throw{msg:"Doğrulanan hesap bu hesap değil."};setAuth(n);return hesapSil(n,r.kod).then(function(){return"sil"})}
       return(old&&old.rt&&!old.em&&old.uid!==n.uid?orgCarry(n):Promise.resolve()).then(function(){setAuth(n);return orgMine()}).then(function(c){return[n,c]})})
    .then(function(v){if(v==="sil")return;girisSonra("Giriş yapıldı: "+v[0].em+(v[1]?" · "+v[1]+" organizasyonun listeye eklendi.":""))},

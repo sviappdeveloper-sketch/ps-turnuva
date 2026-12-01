@@ -55,6 +55,12 @@ td.p,th.p{font-weight:800;color:var(--tx);background:rgba(34,197,94,.14)}
 .hero{text-align:center;margin:18px 0 22px}
 .hero img{width:92px;height:92px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
 .hero h1{margin-top:10px}
+.ust{display:flex;justify-content:flex-start;margin-bottom:4px}
+.pcip{display:flex;align-items:center;gap:10px;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:999px;padding:5px 14px 5px 5px;text-align:left;max-width:75%}
+.pcip span:last-child{display:flex;flex-direction:column;min-width:0}.pcip b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}.pcip small{color:var(--mu);font-weight:500;font-size:12px}
+.ava{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:var(--ac2);color:#fff;font-weight:700;font-size:15px;flex:none}
+.ava.b{width:76px;height:76px;font-size:30px}
+.prof{text-align:center;padding:20px 12px}.prof .pad{font-size:22px;font-weight:700;margin-top:10px}
 .big{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:18px 16px;margin-bottom:12px;border-radius:14px;font-size:17px}
 .big .ic{font-size:30px;line-height:1}
 .big small{display:block;font-weight:400;font-size:14px;opacity:.85;margin-top:2px}
@@ -208,8 +214,7 @@ function resetS(){if(!anyp()){flash("Henüz girilmiş skor yok.");return}
 function inp(id,v){return'<input id="'+id+'" type="number" inputmode="numeric" min="0" value="'+v+'">'}
 function head(t,back,right){return'<div class="top"><button class="back" onclick="'+(back||"go(\'menu\')")+'">← '+(back?"Geri":"Ana menü")+'</button>'+(right||"")+'</div><h1 style="margin-bottom:6px">'+t+"</h1>"}
 function menu(){
-  var ids=Object.keys(DB.tours),c=DB.cur&&DB.tours[DB.cur],h='<div class="hero"><img src="logo.png" alt=""><h1>Turnuva Fikstürü</h1><div class="mu">Arkadaşlarınla turnuva kur, fikstürü ve puan durumunu takip et.</div></div>';
-  if(window.uyeDugmeleri)h+=uyeDugmeleri();
+  var ids=Object.keys(DB.tours),c=DB.cur&&DB.tours[DB.cur],h=(window.profilCip?'<div class="ust">'+profilCip()+"</div>":"")+'<div class="hero"><img src="logo.png" alt=""><h1>Turnuva Fikstürü</h1><div class="mu">Arkadaşlarınla turnuva kur, fikstürü ve puan durumunu takip et.</div></div>';
   if(c){var st=statusOf(c);if(!st.done)h+='<button class="big" onclick="openT(\''+c.id+'\')"><span class="ic">▶</span><span>Devam et: '+esc(c.name)+'<small>'+(c.mode==="eleme"?"Turnuva":"Lig")+" · "+st.d+"/"+st.n+" maç oynandı</small></span></button>"}
   h+='<button class="big" onclick="newT(\'lig\')"><span class="ic">📋</span><span>Lig Fikstürü<small>Herkes herkesle oynar, puan tablosu</small></span></button>';
   h+='<button class="big" onclick="newT(\'eleme\')"><span class="ic">🏆</span><span>Turnuva Fikstürü<small>Eleme usulü, kaybeden elenir, final oynanır</small></span></button>';

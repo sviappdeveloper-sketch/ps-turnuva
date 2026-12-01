@@ -8,9 +8,19 @@
 // =====================================================================
 function uye(){var a=myAuth();return!!(a&&a.rt&&(a.em||a.pv))}
 function uyeAd(){var a=myAuth()||{};return a.em||(a.pv==="apple.com"?"Apple hesabı":a.pv==="google.com"?"Google hesabı":"")}
+// üyenin görünen adı (üye olurken girilir; Google/Apple'dan gelir; Hesabım'dan değişir)
+function uyeIsim(){var a=myAuth()||{};return a.ad||""}
+function adTemiz(x){return String(x||"").replace(/\s+/g," ").trim().slice(0,40)}
+function adHata(ad){if(ad.length<2)return"Adını yaz (en az 2 harf).";if(window.kotu&&kotu(ad))return"Bu ad kullanılamaz.";return""}
+// baş harfli yuvarlak profil resmi
+function avatar(b){var n=uyeIsim()||uyeAd(),p=n.split(/[\s@.]+/).filter(Boolean),t=uye()?((p[0]||"?")[0]+(p.length>1&&uyeIsim()?p[1][0]:"")).toLocaleUpperCase("tr"):"👤";
+  return'<span class="ava'+(b?" b":"")+'">'+esc(t)+"</span>"}
+// ana menünün sol üstü: profil resmi + ad; dokununca Hesabım
+function profilCip(){if(!uye())return'<button class="pcip" onclick="girisAc(\'in\')">'+avatar()+'<span><b>Giriş yap</b><small>Üye ol / giriş yap</small></span></button>';
+  return'<button class="pcip" onclick="hesapAc()">'+avatar()+'<span><b>'+esc(uyeIsim()||"Adını ekle")+'</b><small>Hesabım ›</small></span></button>'}
 // Tek düğme: Giriş yap / Üye ol (aynı sayfa; Google/Apple ikisini birden yapar, mailde sayfadaki seçici) — üyeyse Hesabım
 function uyeDugmeleri(){
-  if(uye())return'<button class="big alt" onclick="hesapAc()"><span class="ic">👤</span><span>Hesabım<small>'+esc(uyeAd())+(DB.yt?" · Son yedek: "+yedekZaman(DB.yt):"")+"</small></span></button>";
+  if(uye())return'<button class="big alt" onclick="hesapAc()"><span class="ic">'+avatar()+'</span><span>'+esc(uyeIsim()||"Hesabım")+"<small>"+esc(uyeAd())+" · Hesabım ›</small></span></button>";
   return'<button class="big alt" onclick="girisAc(\'in\')"><span class="ic">👤</span><span>Giriş yap / Üye ol<small>Hesabın yoksa aynı yerden üye olursun</small></span></button>'}
 function yedekZaman(t){try{return new Date(t).toLocaleString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return""}}
 // bulunduğun ekrana geri dönülebilsin diye önceki ekran saklanır
@@ -23,14 +33,20 @@ function uyeIste(msg){if(uye())return true;hesapAc(msg||"Bu özellik için üye 
 function hesapV(){var h=head(uye()?"Hesabım":"Üyelik","oncekine()");
   if(V.mesaj)h+='<div class="card" style="text-align:left">'+esc(V.mesaj)+"</div>";
   if(!uye())return h+uyeDugmeleri();
-  var a=myAuth();
-  h+='<div class="card"><div style="text-align:left;word-break:break-all">👤 <b>'+esc(uyeAd())+"</b>"+(a.pv?' <span class="tg">'+(a.pv==="apple.com"?"Apple":"Google")+"</span>":"")+"</div></div>";
+  var a=myAuth(),pv=a.pv==="apple.com"?"Apple":a.pv==="google.com"?"Google":"Mail";
+  // profil başlığı
+  h+='<div class="card prof">'+avatar(1)+'<div class="pad">'+esc(uyeIsim()||"Adını ekle")+'</div><div class="mu" style="word-break:break-all">'+esc(uyeAd())+'</div><span class="tg">'+pv+" ile giriş</span></div>";
   // yeni telefonda: buluttaki yedek bulundu
   if(V.bulut&&DB.yk!==a.uid){var b=V.bulut;
     h+='<div class="card" style="text-align:left"><b>Hesabında yedek var</b><div class="mu" style="text-align:left">'+yedekZaman(b.t)+(b.tn!=null?" · "+b.tn+" turnuva":"")+(b.cihaz?" · "+esc(b.cihaz):"")+'</div>'
       +'<button style="width:100%;margin-top:8px" '+(V.busy?"disabled":"")+' onclick="yedekYukle()">📥 Bu telefona yükle</button>'
       +'<div class="mu" style="text-align:left">Bu telefondaki bilgiler silinmez; yedektekilerle birleştirilir.</div></div>'}
-  h+='<div class="card"><div class="lbl" style="margin-top:0">Yedek</div>';
+  // profil
+  h+='<h2>👤 Profil</h2><div class="card"><div class="lbl" style="margin-top:0">Adın</div><div class="row"><input type="text" id="pad" maxlength="40" autocomplete="name" placeholder="Adını yaz" value="'+esc(V.pad!=null?V.pad:uyeIsim())+'" oninput="V.pad=this.value"><button '+(V.busy?"disabled":"")+' onclick="adKaydet()">Kaydet</button></div>'
+    +(V.aok?'<div class="mu" style="color:var(--ac);text-align:left">'+esc(V.aok)+"</div>":"")+(V.aerr?'<div class="mu" style="color:var(--rd);text-align:left">'+esc(V.aerr)+"</div>":"")
+    +'<div class="mu" style="text-align:left">Organizasyonlarda yönetici olunca da bu ad görünür.</div></div>';
+  // yedek
+  h+='<h2>☁️ Yedekleme</h2><div class="card">';
   h+='<div class="mu" style="text-align:left">'+(DB.yt?"Son yedek: "+yedekZaman(DB.yt):"Bu telefondan henüz yedek alınmadı.")+"</div>";
   h+='<button style="width:100%;margin-top:8px" '+(V.busy?"disabled":"")+' onclick="yedekle()">☁️ Şimdi yedekle</button>';
   h+='<button class="g" style="width:100%;margin-top:8px" '+(V.busy?"disabled":"")+' onclick="yedekBak(1)">📥 Yedeği bu telefona yükle</button>';
@@ -39,8 +55,16 @@ function hesapV(){var h=head(uye()?"Hesabım":"Üyelik","oncekine()");
   if(V.err)h+='<div class="mu" style="color:var(--rd);text-align:left">'+esc(V.err)+"</div>";
   if(V.inf)h+='<div class="mu" style="text-align:left">'+esc(V.inf)+"</div>";
   h+="</div>";
-  h+='<div class="card"><div class="btns" style="margin:0"><button class="'+(V.mo?"w":"g")+'" onclick="mailOut()">'+(V.mo?"Çıkılsın mı?":"Çıkış yap")+'</button><button class="d" onclick="V={v:\'orgmail\',mm:\'del\',em:uyeAd(),once:V.once};render()">Hesabı sil</button></div></div>';
+  // hesap işlemleri
+  h+='<h2>⚙️ Hesap</h2><div class="card"><button class="'+(V.mo?"w":"g")+'" style="width:100%" onclick="mailOut()">'+(V.mo?"Çıkılsın mı?":"🚪 Çıkış yap")+'</button>'
+    +'<button class="d" style="width:100%;margin-top:8px" onclick="V={v:\'orgmail\',mm:\'del\',em:uyeAd(),once:V.once};render()">🗑️ Hesabı sil</button></div>';
+  h+='<div class="mu">Svi App Developer · <a href="#" onclick="window.open(\'https://sviapp.com\');return false" style="color:var(--ac)">sviapp.com</a></div>';
   return h}
+// adı Firebase hesabına yazar (displayName)
+function adKaydet(){var e=$("#pad"),ad=adTemiz(e?e.value:V.pad),he=adHata(ad);V.aok="";V.aerr=he;if(he){render();return}
+  V.busy="Kaydediliyor…";render();
+  auth().then(function(a){return idt("update",{idToken:a.tok,displayName:ad}).then(function(){var n=myAuth()||a;n.ad=ad;setAuth(n)})})
+    .then(function(){V.busy="";V.pad=null;V.aok="Adın kaydedildi.";render()},function(e){V.busy="";V.aerr="Kaydedilemedi: "+errTx(e);render()})}
 
 // ---------------- yedekle / yükle ----------------
 var YP=300000;   // parça boyu (karakter); Firestore belge sınırının (1 MB) altında kalır
@@ -82,4 +106,10 @@ function uyeGirdi(){var a=myAuth();if(!a||!uye())return;if(DB.yk===a.uid)return;
 var yZam=null,yStoreAsil=store;
 function yStore(){yStoreAsil()}
 store=function(){yStoreAsil();try{var a=myAuth();if(uye()&&DB.yk===a.uid&&DB.oyk!==false){clearTimeout(yZam);yZam=setTimeout(function(){yedekle(true)},15000)}}catch(e){}};
+// eski üyelerde ad telefonda yoksa hesaptan (Google/Apple adı ya da kayıtlı ad) bir kez alınır
+function adGetir(){var a=myAuth();if(!uye()||a.ad||adGetir.y)return;adGetir.y=1;
+  auth().then(function(a){return idt("lookup",{idToken:a.tok})}).then(function(r){var u=(r.users||[])[0]||{},ad=u.displayName||"";
+    (u.providerUserInfo||[]).forEach(function(p){if(!ad&&p.displayName)ad=p.displayName});ad=adTemiz(ad);
+    if(ad){var n=myAuth();if(n){n.ad=ad;setAuth(n);render()}}},function(){})}
+setTimeout(adGetir,800);
 if(V.v==="menu")render();   // ana menü uye.js yüklenmeden çizildiyse düğmeler gelsin
