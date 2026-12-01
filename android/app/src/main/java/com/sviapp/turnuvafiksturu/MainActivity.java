@@ -15,6 +15,9 @@ import java.io.File;
 import java.io.FileOutputStream;
 import com.google.android.gms.ads.AdError;
 import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.AdSize;
+import com.google.android.gms.ads.AdView;
+import com.google.android.gms.ads.AdListener;
 import com.google.android.gms.ads.FullScreenContentCallback;
 import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.MobileAds;
@@ -25,13 +28,16 @@ import com.google.android.ump.ConsentRequestParameters;
 import com.google.android.ump.UserMessagingPlatform;
 import java.util.concurrent.atomic.AtomicBoolean;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.view.Gravity;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 // Turnuva Fikstürü Android kabuğu: public/index.html telefonun içinden açılır.
 // Veriler (turnuvalar, oyuncular) cihazda localStorage'da tutulur; organizasyonlar Firebase'de. İnternet ayrıca reklam içindir:
-// her 5 skor kaydında bir tam ekran AdMob reklamı (sayfa window.TFReklam.goster() çağırır).
+// altta her zaman AdMob banner (alt bant) reklamı; tam ekran reklam yalnızca sayfa window.TFReklam.goster() çağırınca
+// (turnuva/organizasyon kurulunca, güncellenince, kodla açılınca, PNG alınırken). Sonra sayfaya reklamBitti(1|0) bildirilir.
 public class MainActivity extends Activity {
     private WebView web;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -39,6 +45,8 @@ public class MainActivity extends Activity {
     private ConsentInformation consent;
     private InterstitialAd inter;
     private boolean interLoading;
+    private FrameLayout bantKutu;   // alt bant (banner) reklam alanı
+    private AdView bant;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -71,9 +79,14 @@ public class MainActivity extends Activity {
         });
         // Android 15+ uygulamayı ekranın kenarına kadar çizer; durum çubuğu ve alt gezinme
         // çubuğu kadar boşluk bırakılır ki içerik onların altında kalmasın.
-        FrameLayout kok = new FrameLayout(this);
+        // Sayfa üstte, alt bant reklam en altta (reklam yüklenene kadar yer kaplamaz).
+        LinearLayout kok = new LinearLayout(this);
+        kok.setOrientation(LinearLayout.VERTICAL);
         kok.setBackgroundColor(getResources().getColor(R.color.bg, getTheme()));
-        kok.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        kok.addView(web, new LinearLayout.LayoutParams(-1, 0, 1f));
+        bantKutu = new FrameLayout(this);
+        bantKutu.setBackgroundColor(getResources().getColor(R.color.bg, getTheme()));
+        kok.addView(bantKutu, new LinearLayout.LayoutParams(-1, -2));
         if (android.os.Build.VERSION.SDK_INT >= 35) kok.setOnApplyWindowInsetsListener((v, ins) -> {
             int t = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime();
             android.graphics.Insets i = ins.getInsets(t);
@@ -100,7 +113,7 @@ public class MainActivity extends Activity {
         if (!adsStarted.compareAndSet(false, true)) return;
         new Thread(() -> {
             MobileAds.initialize(this, st -> {});
-            main.post(this::loadInter);
+            main.post(() -> { loadInter(); loadBant(); });
         }).start();
     }
 
@@ -113,13 +126,40 @@ public class MainActivity extends Activity {
         });
     }
 
+    // Alt bant: ekran genişliğine uyan (anchored adaptive) banner, uygulama açık olduğu sürece hep görünür
+    private void loadBant() {
+        if (!adsStarted.get() || bant != null || isFinishing()) return;
+        String unit = getString(R.string.ad_banner);
+        if (unit.isEmpty()) return;
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        int gen = (int) (dm.widthPixels / dm.density);
+        bant = new AdView(this);
+        bant.setAdUnitId(unit);
+        bant.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this, gen));
+        bant.setAdListener(new AdListener() {
+            @Override public void onAdFailedToLoad(LoadAdError e) {
+                // yüklenemezse 60 sn sonra yeniden dene
+                main.postDelayed(() -> { if (bant != null && !isFinishing()) bant.loadAd(new AdRequest.Builder().build()); }, 60000);
+            }
+        });
+        bantKutu.addView(bant, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL));
+        bant.loadAd(new AdRequest.Builder().build());
+    }
+
+    @Override protected void onPause() { if (bant != null) bant.pause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); if (bant != null) bant.resume(); }
+
+    private void reklamBitti(int g) {
+        if (web != null) web.evaluateJavascript("window.reklamBitti&&reklamBitti(" + g + ")", null);
+    }
+
     private void showInterstitial() {
         final InterstitialAd ad = inter;
-        if (ad == null) { loadInter(); return; }
+        if (ad == null) { loadInter(); reklamBitti(0); return; }
         inter = null;
         ad.setFullScreenContentCallback(new FullScreenContentCallback() {
-            @Override public void onAdDismissedFullScreenContent() { loadInter(); }
-            @Override public void onAdFailedToShowFullScreenContent(AdError e) { loadInter(); }
+            @Override public void onAdDismissedFullScreenContent() { loadInter(); reklamBitti(1); }
+            @Override public void onAdFailedToShowFullScreenContent(AdError e) { loadInter(); reklamBitti(0); }
         });
         ad.show(this);
     }
@@ -381,6 +421,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (android.os.Build.VERSION.SDK_INT >= 33 && geriCagri != null) getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(geriCagri);
+        if (bant != null) bant.destroy();
         super.onDestroy();
     }
 

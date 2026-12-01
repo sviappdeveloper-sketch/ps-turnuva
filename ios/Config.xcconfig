@@ -3,7 +3,9 @@ MARKETING_VERSION = 1.2.0
 CURRENT_PROJECT_VERSION = 1
 PRODUCT_BUNDLE_IDENTIFIER = com.sviapp.turnuvafiksturu
 
-// AdMob → Uygulamalar → Turnuva Fikstürü (iOS). Her 5 skor kaydında bir tam ekran (geçiş) reklamı.
+// AdMob → Uygulamalar → Turnuva Fikstürü (iOS). Altta her zaman alt bant (banner); tam ekran (geçiş) reklamı
+// yalnızca kurma, güncelleme, kodla açma ve PNG anlarında. TF_AD_BANNER boşsa alt bant gösterilmez.
 // Google'ın test kimlikleri (3940256099942544) yazılırsa uygulama reklamsız çalışır.
 TF_ADMOB_APP_ID = ca-app-pub-5425620592844224~2569663790
 TF_AD_INTERSTITIAL = ca-app-pub-5425620592844224/5415318980
+TF_AD_BANNER = 

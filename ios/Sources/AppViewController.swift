@@ -13,8 +13,12 @@ final class AppViewController: UIViewController {
   static let scheme = "fikstur"
   private var web: WKWebView!
 
-  // reklam: yalnızca tam ekran (geçiş) reklamı; web tarafı her 5 skor kaydında ister
+  // reklam: altta her zaman alt bant (banner); tam ekran (geçiş) reklamı yalnızca web tarafı isteyince
+  // (turnuva/organizasyon kurulunca, güncellenince, kodla açılınca, PNG alınırken). Sonra sayfaya reklamBitti(1|0) bildirilir.
   private var adsStarted = false, askedConsent = false
+  private var bant: BannerView?
+  private let bantKutu = UIView()
+  private var bantYukseklik: NSLayoutConstraint!
   private var inter: InterstitialAd?
   private var interLoading = false
   static var adsReady: Bool {
@@ -58,7 +62,7 @@ final class AppViewController: UIViewController {
     }
 
     web = WKWebView(frame: view.bounds, configuration: cfg)
-    web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    web.translatesAutoresizingMaskIntoConstraints = false
     web.isOpaque = false
     web.backgroundColor = UIColor(named: "LaunchBG")
     web.scrollView.backgroundColor = UIColor(named: "LaunchBG")
@@ -67,6 +71,22 @@ final class AppViewController: UIViewController {
     web.allowsLinkPreview = false
     web.navigationDelegate = self
     view.addSubview(web)
+    // alt bant reklam alanı: sayfanın altında, güvenli alanın (ana ekran çizgisi) hemen üstünde.
+    // Reklam yüklenene kadar yüksekliği 0, sayfa tüm ekranı kullanır.
+    bantKutu.translatesAutoresizingMaskIntoConstraints = false
+    bantKutu.backgroundColor = UIColor(named: "LaunchBG")
+    view.addSubview(bantKutu)
+    bantYukseklik = bantKutu.heightAnchor.constraint(equalToConstant: 0)
+    NSLayoutConstraint.activate([
+      web.topAnchor.constraint(equalTo: view.topAnchor),
+      web.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      web.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      web.bottomAnchor.constraint(equalTo: bantKutu.topAnchor),
+      bantKutu.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      bantKutu.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      bantKutu.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+      bantYukseklik,
+    ])
     // soldan kenar kaydırması: sayfadaki appSwipeBack() bir önceki ekrana döner (ana menüde bir şey yapmaz)
     let kenar = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(kenarKaydir(_:)))
     kenar.edges = .left
@@ -157,6 +177,28 @@ final class AppViewController: UIViewController {
     adsStarted = true
     MobileAds.shared.start(completionHandler: nil)
     loadInter()
+    loadBant()
+  }
+  private func loadBant() {
+    guard adsStarted, bant == nil else { return }
+    let unit = (Bundle.main.object(forInfoDictionaryKey: "TFAdBanner") as? String) ?? ""
+    guard unit.hasPrefix("ca-app-pub-") else { return }
+    let gen = view.bounds.width > 0 ? view.bounds.width : UIScreen.main.bounds.width
+    let b = BannerView(adSize: currentOrientationAnchoredAdaptiveBanner(width: gen))
+    b.adUnitID = unit
+    b.rootViewController = self
+    b.delegate = self
+    b.translatesAutoresizingMaskIntoConstraints = false
+    bantKutu.addSubview(b)
+    NSLayoutConstraint.activate([
+      b.centerXAnchor.constraint(equalTo: bantKutu.centerXAnchor),
+      b.topAnchor.constraint(equalTo: bantKutu.topAnchor),
+    ])
+    bant = b
+    b.load(Request())
+  }
+  fileprivate func reklamBitti(_ g: Int) {
+    web?.evaluateJavaScript("window.reklamBitti&&reklamBitti(\(g))", completionHandler: nil)
   }
   private func loadInter() {
     guard adsStarted, inter == nil, !interLoading else { return }
@@ -167,7 +209,7 @@ final class AppViewController: UIViewController {
     }
   }
   fileprivate func showInterstitial() {
-    guard let ad = inter else { loadInter(); return }
+    guard let ad = inter, presentedViewController == nil else { loadInter(); reklamBitti(0); return }
     inter = nil
     ad.fullScreenContentDelegate = self
     ad.present(from: self)
@@ -211,8 +253,19 @@ extension AppViewController {
 }
 
 extension AppViewController: FullScreenContentDelegate {
-  func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) { loadInter() }
-  func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) { loadInter() }
+  func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) { loadInter(); reklamBitti(1) }
+  func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) { loadInter(); reklamBitti(0) }
+}
+
+extension AppViewController: BannerViewDelegate {
+  func bannerViewDidReceiveAd(_ b: BannerView) {
+    bantYukseklik.constant = b.adSize.size.height
+    view.layoutIfNeeded()
+  }
+  func bannerView(_ b: BannerView, didFailToReceiveAdWithError error: Error) {
+    // yüklenemezse 60 sn sonra yeniden dene (bu arada yer kaplamaz)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 60) { [weak b] in b?.load(Request()) }
+  }
 }
 
 // WKUserContentController denetleyiciyi güçlü tutar; döngüyü kırmak için zayıf aracı

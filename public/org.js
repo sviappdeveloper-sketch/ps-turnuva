@@ -82,10 +82,10 @@ function orgLoad(id){return api("GET","/orgs/"+id).then(function(doc){var f=fr(d
   var o=JSON.parse(f.d);o.name=f.name;o.pub=!!f.pub;o.bas=f.bas||"";o.bit=f.bit||"";OM.ut=doc.updateTime;OM.owner=f.owner;OM.id=id;return o})}
 function orgRole(id){var a=myAuth();if(a&&OM.owner===a.uid)return Promise.resolve("owner");
   return api("GET","/orgs/"+id+"/eds/"+a.uid).then(function(){return"ed"},function(){return"vw"})}
-function orgOpen(id,ge){id=String(id||"").trim().toUpperCase();if(!id)return;
+function orgOpen(id,ge,kod){id=String(id||"").trim().toUpperCase();if(!id)return;
   V={v:"orgv",ot:0,g:0,busy:"Yükleniyor…"};O=null;OM={id:id};render();
   orgLoad(id).then(function(o){O=o;return orgRole(id)}).then(function(r){OM.role=r;V.busy="";if(ge&&canEd())geStart();
-    orgRemember();render()},
+    orgRemember();render();if(kod)reklam()},
   function(e){V={v:"orgjoin",code:id,err:e.st===403||e.st===404?"Bu kodla açık bir organizasyon bulunamadı. Kapalı bir organizasyonsa izleme ya da yönetici şifresini gir.":errTx(e)};render()})}
 function orgRefresh(quiet){if(!O||!OM.id||V.v!=="orgv")return;
   return api("GET","/orgs/"+OM.id).then(function(doc){if(doc.updateTime===OM.ut)return;var f=fr(doc.fields),o=JSON.parse(f.d);o.name=f.name;o.pub=!!f.pub;o.bas=f.bas||"";o.bit=f.bit||"";
@@ -116,7 +116,7 @@ function orgHome(){var h=head("Organizasyon");
   if(OMSG)h+='<div class="card" style="text-align:left">'+esc(OMSG)+' <button class="g" onclick="OMSG=\'\';render()">Tamam</button></div>';
   h+=uyeDugmeleri();
   h+='<button class="big" onclick="orgNew()"><span class="ic">➕</span><span>Yeni organizasyon</span></button>';
-  h+='<div class="card"><div class="lbl" style="margin-top:0">Kodla aç</div><div class="row"><input type="text" id="oc" placeholder="Örn. K7M2QX" autocapitalize="characters" style="text-transform:uppercase" value="'+esc(V.oc||"")+'" oninput="V.oc=this.value" onkeydown="if(event.key===\'Enter\')orgOpen(this.value)"><button onclick="orgOpen(V.oc)">Aç</button></div></div>';
+  h+='<div class="card"><div class="lbl" style="margin-top:0">Kodla aç</div><div class="row"><input type="text" id="oc" placeholder="Örn. K7M2QX" autocapitalize="characters" style="text-transform:uppercase" value="'+esc(V.oc||"")+'" oninput="V.oc=this.value" onkeydown="if(event.key===\'Enter\')orgOpen(this.value,0,1)"><button onclick="orgOpen(V.oc,0,1)">Aç</button></div></div>';
   // Başlayacak / Devam eden / Biten
   if(!V.oz){V.oz=1;orgOzetYenile()}
   var my=Object.keys(DB.orgs).sort(function(a,b){return(DB.orgs[b].used||0)-(DB.orgs[a].used||0)});
@@ -184,7 +184,7 @@ function orgCreate(){if(!uye()){V={v:"orguye"};render();return}onm();var n=V.tea
   auth().then(function(a){return api("POST",":commit",{writes:[
     {update:{name:DNAME("/orgs/"+id),fields:fv({name:V.name.trim(),pub:!!V.pub,owner:a.uid,upd:o.updated,d:cleanJSON(o),bas:V.bas||"",bit:V.bit||"",oy:0,mt:orgCounts(o).n,sp:""})},currentDocument:{exists:false}},
     {update:{name:DNAME("/sec/"+id),fields:fv({e:pw,v:vp})},currentDocument:{exists:false}}]})})
-  .then(function(){var man=V.man;remember(id,{name:V.name.trim(),pub:!!V.pub,role:"owner",bas:V.bas||"",bit:V.bit||"",oy:0,sp:""});orgOpen(id,man)},function(x){V.busy="";V.err="Kurulamadı: "+errTx(x);render()})}
+  .then(function(){var man=V.man;remember(id,{name:V.name.trim(),pub:!!V.pub,role:"owner",bas:V.bas||"",bit:V.bit||"",oy:0,sp:""});orgOpen(id,man);reklam()},function(x){V.busy="";V.err="Kurulamadı: "+errTx(x);render()})}
 
 // kapalı organizasyona / yönetici olarak katılma
 function orgJoinV(){var h=head("Organizasyona katıl","go(\'org\')");
@@ -201,9 +201,9 @@ function orgJoin(ed){var id=$("#jc").value.trim().toUpperCase(),p=$("#jp").value
   if(!id||!p){V.err="Kod ve şifre gerekli.";render();return}if(ed&&!n){V.err="Yönetici olarak katılmak için adını yaz.";render();return}
   if(n)try{localStorage.setItem("tf-ad",n)}catch(e){}
   V.err="";V.busy=1;auth().then(function(a){return api("PATCH","/orgs/"+id+"/"+(ed?"eds":"vw")+"/"+a.uid,{fields:fv(ed?{p:p,n:n,t:Date.now()}:{p:p})},"currentDocument.exists=false")})
-  .then(function(){orgOpen(id)},function(e){
+  .then(function(){orgOpen(id,0,1)},function(e){
     // zaten katılmışsa (belge var) doğrudan aç
-    auth().then(function(a){return api("GET","/orgs/"+id+"/"+(ed?"eds":"vw")+"/"+a.uid)}).then(function(){orgOpen(id)},function(){
+    auth().then(function(a){return api("GET","/orgs/"+id+"/"+(ed?"eds":"vw")+"/"+a.uid)}).then(function(){orgOpen(id,0,1)},function(){
       V.busy=0;V.err=e.st===403||e.st===404?"Kod ya da şifre yanlış"+(ed?" (yönetici şifresi gerekir).":"."):errTx(e);render()})})}
 
 // organizasyon ekranı
@@ -278,14 +278,14 @@ function orgPayBtn(){return'<div class="btns" style="margin-bottom:10px"><button
 function orgFlag(){return'<div class="card"><div class="lbl" style="margin-top:0">Uygunsuz içerik</div><div class="btns"><button class="g" onclick="orgHide(\''+OM.id+'\')">🙈 Gizle</button><button class="'+(V.rp===OM.id?"w":"d")+'" onclick="orgReport(\''+OM.id+'\','+esc(JSON.stringify(O.name))+')">'+(V.rp===OM.id?"Uygunsuz diye bildirilsin mi?":"🚩 Bildir")+"</button></div></div>"}
 function ocfm(k,fn){if(V.ocf!==k){V.ocf=k;render();setTimeout(function(){if(V.ocf===k){V.ocf="";render()}},3500);return}V.ocf="";fn()}
 function anyOrgPlayed(){return orgCounts(O).d>0}
-function orgRedraw(){var f=function(){orgBuild(O);V.g=0;orgSave();render()};if(anyOrgPlayed())ocfm("rd",f);else f()}
+function orgRedraw(){var f=function(){orgBuild(O);V.g=0;orgSave();render();reklam()};if(anyOrgPlayed())ocfm("rd",f);else f()}
 function orgReset(){if(!anyOrgPlayed()){V.oerr="Henüz girilmiş skor yok.";render();return}
-  ocfm("rs",function(){O.groups.forEach(function(g){g.matches.forEach(function(x){x.d=0;x.hg=x.ag=x.hy=x.hr=x.ay=x.ar=0})});O.ko=null;orgSave();render()})}
-function orgName(){var v=$("#on").value.trim();if(!v)return;if(kotu(v)){V.oerr=KOTU_TX;render();return}O.name=v;orgSave();render()}
+  ocfm("rs",function(){O.groups.forEach(function(g){g.matches.forEach(function(x){x.d=0;x.hg=x.ag=x.hy=x.hr=x.ay=x.ar=0})});O.ko=null;orgSave();render();reklam()})}
+function orgName(){var v=$("#on").value.trim();if(!v)return;if(kotu(v)){V.oerr=KOTU_TX;render();return}O.name=v;orgSave();render();reklam()}
 function orgPub(p){if(O.pub===p)return;var old=O.pub;O.pub=p;render();
   var q="updateMask.fieldPaths=pub&currentDocument.updateTime="+encodeURIComponent(OM.ut);
   api("PATCH","/orgs/"+OM.id,{fields:fv({pub:p})},q).then(function(d){OM.ut=d.updateTime;remember(OM.id,{pub:p});
-    if(!p&&V.sec&&V.sec.v===V.sec.e){V.sec.v=pin();orgPw()}render()},function(e){O.pub=old;V.oerr=errTx(e);orgRefresh(true);render()})}
+    if(!p&&V.sec&&V.sec.v===V.sec.e){V.sec.v=pin();orgPw()}render();reklam()},function(e){O.pub=old;V.oerr=errTx(e);orgRefresh(true);render()})}
 function orgPw(){var e=$("#se"),v=$("#sv"),n={e:e?e.value.trim():V.sec.e,v:v?v.value.trim():V.sec.v};
   if(n.e.length<4||n.v.length<4){V.oerr="Şifreler en az 4 karakter olmalı.";render();return}
   api("PATCH","/sec/"+OM.id,{fields:fv(n)}).then(function(){V.sec=n;V.oerr="";V.sync="Şifre kaydedildi.";render();setTimeout(function(){V.sync="";render()},2000)},function(x){V.oerr=errTx(x);render()})}
@@ -321,7 +321,7 @@ function geSave(){geSync();var names={},e="";
       else G.players=G.players.map(function(n){return ren[n]})});
     O.teams=V.ge.map(function(t){return t.n});
     if(ch.some(Boolean))O.ko=null;else if(O.ko)O.ko.players=O.ko.players.map(function(n){return ren[n]||n});
-    V.ge=null;V.gerr="";orgSave();V.ot=0;V.g=0;render()};
+    V.ge=null;V.gerr="";orgSave();V.ot=0;V.g=0;render();reklam()};
   if(lose)ocfm("ge",f);else f()}
 
 // ---------------- tarihler ve durum (Başlayacak / Devam eden / Biten) ----------------
@@ -335,7 +335,7 @@ function tarihAlan(b,t){function bir(id,lb,v){return'<div class="lbl">'+lb+'</di
   return bir("ob","Başlangıç tarihi (isteğe bağlı)",b)+bir("obt","Bitiş tarihi (isteğe bağlı)",t)}
 function orgDates(){var b=$("#ob").value,t=$("#obt").value;if(b&&t&&t<b){V.oerr="Bitiş tarihi başlangıçtan önce olamaz.";render();return}
   var q="updateMask.fieldPaths=bas&updateMask.fieldPaths=bit&currentDocument.updateTime="+encodeURIComponent(OM.ut);
-  api("PATCH","/orgs/"+OM.id,{fields:fv({bas:b,bit:t})},q).then(function(d){OM.ut=d.updateTime;O.bas=b;O.bit=t;orgRemember();V.oerr="";V.sync="Tarihler kaydedildi.";render();setTimeout(function(){V.sync="";render()},2000)},
+  api("PATCH","/orgs/"+OM.id,{fields:fv({bas:b,bit:t})},q).then(function(d){OM.ut=d.updateTime;O.bas=b;O.bit=t;orgRemember();V.oerr="";V.sync="Tarihler kaydedildi.";render();reklam();setTimeout(function(){V.sync="";render()},2000)},
     function(e){V.oerr=errTx(e);orgRefresh(true);render()})}
 function orgSum(o){var c=orgCounts(o),sp="";try{sp=orgChamp(o)||""}catch(e){}return{oy:c.d,mt:c.n,sp:sp}}
 function orgMemo(f,role){var r={name:f.name,pub:!!f.pub,bas:f.bas||"",bit:f.bit||"",oy:f.oy,mt:f.mt,sp:f.sp};
