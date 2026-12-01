@@ -132,6 +132,14 @@ public class MainActivity extends Activity {
             i.putExtra(Intent.EXTRA_TEXT, t == null ? "" : t);
             main.post(() -> startActivity(Intent.createChooser(i, "Paylaş")));
         }
+        // panoya kopyalama: window.TFPaylas.kopyala("KOD")
+        @JavascriptInterface public void kopyala(String t) {
+            final String m = t == null ? "" : t;
+            main.post(() -> {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Kod", m));
+            });
+        }
         @JavascriptInterface public void png(String b64, String ad) {
             try {
                 byte[] veri = Base64.decode(b64, Base64.DEFAULT);

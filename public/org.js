@@ -213,6 +213,7 @@ function orgV(){
   var nb=window.TFBildirim&&DB.orgs[OM.id]?'<button class="g" onclick="ntToggle()" aria-label="Bildirim">'+(ntOn(OM.id)?"🔔 Açık":"🔕 Kapalı")+"</button> ":"";
   var h=head(esc(O.name),"go(\'org\')",'<span>'+nb+'<button class="g" onclick="orgRefresh()">↻ Yenile</button></span>'),dk=orgDurum({oy:c.d,sp:ch,bas:O.bas,bit:O.bit}),tt=tarihTx(O);
   h+='<div class="mu" style="text-align:left;margin-bottom:10px"><span class="tg">'+(O.pub?"🌍 Açık":"🔒 Kapalı")+'</span><span class="tg'+(ce?" ok":"")+'">'+rolTx(OM.role)+'</span><span class="tg">'+DURUM.filter(function(d){return d[0]===dk})[0][1]+"</span>Kod: <b>"+OM.id+"</b> · "+c.d+"/"+c.n+" maç"+(tt?"<br>"+tt:"")+"</div>";
+  h+=orgPayBtn();
   if(V.oerr)h+='<div class="card" style="color:var(--rd)">'+esc(V.oerr)+"</div>";
   if(V.sync)h+='<div class="mu">'+esc(V.sync)+"</div>";
   if(ch)h+='<div class="card" style="text-align:center"><div class="sc" style="font-size:32px">🏆 '+esc(ch)+'</div><div class="mu">Şampiyon</div></div>';
@@ -248,7 +249,7 @@ function orgPng(k){if(!uyeIste("PNG almak için üye ol ya da giriş yap."))retu
 // bilgi / yönetim sekmesi
 function orgInfo(ce){if(V.ge&&ce)return geView();var h='<div class="card"><div class="lbl" style="margin-top:0">Düzen</div><div style="text-align:left">'
   +O.groups.length+" grup ("+O.groups.map(function(g){return g.n}).join(", ")+"), her gruptan "+O.adv+" takım çıkar. Grup maçları "+(O.gl===2?"rövanşlı":"tek maç")+", eleme turları "+(O.kl===2?"rövanşlı":"tek maç")+(O.fs?", final tek maç":"")+".</div>";
-  h+='<div class="lbl">Kod</div><div style="text-align:left"><b style="font-size:20px;letter-spacing:2px">'+OM.id+"</b></div></div>";
+  h+='<div class="lbl">Kod</div><div style="text-align:left"><b style="font-size:20px;letter-spacing:2px;user-select:all">'+OM.id+"</b></div></div>";
   if(!ce){h+='<div class="card"><div class="lbl" style="margin-top:0">Düzenleme yetkisi</div><button style="width:100%;margin-top:8px" onclick="V={v:\'orgjoin\',code:\''+OM.id+'\'};render()">✏️ Yönetici şifresini gir</button></div>';
     return h+orgFlag()}
   h+='<div class="card"><div class="lbl" style="margin-top:0">Fikstür</div><div class="btns"><button class="'+(V.ocf==="rd"?"w":"g")+'" onclick="orgRedraw()">'+(V.ocf==="rd"?"Bütün skorlar silinir, emin misin?":"🔀 Grup kurasını yeniden çek")+'</button><button class="'+(V.ocf==="rs"?"w":"d")+'" onclick="orgReset()">'+(V.ocf==="rs"?"Bütün skorlar silinsin mi?":"↺ Sıfırla")+'</button></div><button class="g" style="width:100%;margin-top:6px" onclick="geStart()">✋ Grupları elle düzenle / takım adlarını düzelt</button></div>';
@@ -269,6 +270,11 @@ function orgInfo(ce){if(V.ge&&ce)return geView();var h='<div class="card"><div c
   else V.eds.forEach(function(e,i){h+='<div class="it" style="margin:6px 0"><span><b>'+esc(e.n)+'</b> <span class="mu" style="margin:0">'+(e.t?day(e.t):"")+'</span></span><button class="d" onclick="orgKick('+i+')">'+(V.kk===i?"Emin misin?":"Yetkiyi al")+"</button></div>"});
   h+='<div class="lbl">Organizasyonu sil</div><button class="'+(V.ocf==="del"?"w":"d")+'" style="width:100%" onclick="orgDel()">'+(V.ocf==="del"?"Herkes için silinsin mi? Geri alınamaz.":"🗑 Organizasyonu sil")+"</button></div>";
   return h}
+// organizasyonu paylaş / kodu kopyala
+function orgPayTx(){var t="\""+O.name+"\" organizasyonunu Turnuva Fikstürü uygulamasında takip et. Organizasyon → Kodla aç → kod: "+OM.id;
+  if(!O.pub)t+=" (Kapalı organizasyon: izleme şifresini benden iste.)";return t}
+function orgPayBtn(){return'<div class="btns" style="margin-bottom:10px"><button onclick="metinPaylas(orgPayTx(),OM.id)">📤 Organizasyonu paylaş</button><button class="g" onclick="kodKopyala(OM.id)">📋 Kodu kopyala</button></div>'
+  +(V.ok?'<div class="mu" style="color:var(--ac);margin-bottom:8px">'+esc(V.ok)+"</div>":"")}
 function orgFlag(){return'<div class="card"><div class="lbl" style="margin-top:0">Uygunsuz içerik</div><div class="btns"><button class="g" onclick="orgHide(\''+OM.id+'\')">🙈 Gizle</button><button class="'+(V.rp===OM.id?"w":"d")+'" onclick="orgReport(\''+OM.id+'\','+esc(JSON.stringify(O.name))+')">'+(V.rp===OM.id?"Uygunsuz diye bildirilsin mi?":"🚩 Bildir")+"</button></div></div>"}
 function ocfm(k,fn){if(V.ocf!==k){V.ocf=k;render();setTimeout(function(){if(V.ocf===k){V.ocf="";render()}},3500);return}V.ocf="";fn()}
 function anyOrgPlayed(){return orgCounts(O).d>0}

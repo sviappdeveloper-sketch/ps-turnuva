@@ -48,7 +48,7 @@ final class AppViewController: UIViewController {
     cfg.userContentController.addUserScript(WKUserScript(
       source: "window.TFKaydir=1;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
     cfg.userContentController.addUserScript(WKUserScript(
-      source: "window.TFPaylas={png:function(b,n){window.webkit.messageHandlers.tfpng.postMessage({b:b,n:n})}};",
+      source: "window.TFPaylas={png:function(b,n){window.webkit.messageHandlers.tfpng.postMessage({b:b,n:n})},metin:function(t){window.webkit.messageHandlers.tfpng.postMessage({k:'metin',t:String(t)})},kopyala:function(t){window.webkit.messageHandlers.tfpng.postMessage({k:'kopyala',t:String(t)})}};",
       injectionTime: .atDocumentStart, forMainFrameOnly: true))
     if Self.adsReady {
       cfg.userContentController.add(WeakMessageHandler(self), name: "tf")
@@ -181,6 +181,15 @@ extension AppViewController: UIGestureRecognizerDelegate {
 }
 
 extension AppViewController {
+  fileprivate func shareText(_ t: String) {
+    let vc = UIActivityViewController(activityItems: [t], applicationActivities: nil)
+    if let pop = vc.popoverPresentationController {
+      pop.sourceView = view
+      pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+      pop.permittedArrowDirections = []
+    }
+    present(vc, animated: true)
+  }
   fileprivate func sharePNG(base64: String, name: String) {
     guard let data = Data(base64Encoded: base64) else { return }
     let safe = name.replacingOccurrences(of: "/", with: "-")
@@ -215,6 +224,11 @@ private final class WeakMessageHandler: NSObject, WKScriptMessageHandler {
         OrgKontrol.ayarla(j)
         if j.contains("\"id\"") { OrgKontrol.izinIste(ilk: true) }
       } else if (d["k"] as? String) == "izin" { OrgKontrol.izinIste(ilk: false) }
+      return
+    }
+    if message.name == "tfpng", let d = message.body as? [String: Any], let k = d["k"] as? String {
+      let t = (d["t"] as? String) ?? ""
+      if k == "kopyala" { UIPasteboard.general.string = t } else if k == "metin" { target?.shareText(t) }
       return
     }
     if message.name == "tfpng", let d = message.body as? [String: Any], let b = d["b"] as? String {

@@ -64,10 +64,19 @@ function payStop(){if(!S||!S.pay)return;if(V.ps!==1){V.ps=1;render();setTimeout(
   V.ps=0;var P=S.pay;V.busy="Paylaşım kaldırılıyor…";render();
   payRemote(P).then(function(){delete S.pay;V.busy="";save();render()},function(e){V.busy="";V.err=errTx(e);render()})}
 function payShare(){var c=payCode(S),t="\""+S.name+"\" turnuvamı Turnuva Fikstürü uygulamasında takip et. Ana menü → Kodla turnuva görüntüle → kod: "+c;
+  metinPaylas(t,c)}
+function payCopy(){kodKopyala(payCode(S))}
+// ortak: metni paylaş menüsüyle gönder (telefonun kendi menüsü), olmazsa kodu kopyala
+function metinPaylas(t,kod){
   try{if(window.TFPaylas&&window.TFPaylas.metin){window.TFPaylas.metin(t);return}}catch(e){}
   if(navigator.share){navigator.share({text:t}).catch(function(){});return}
-  payCopy()}
-function payCopy(){var c=payCode(S);try{navigator.clipboard.writeText(c).then(function(){V.ok="Kod kopyalandı.";render()},function(){})}catch(e){}}
+  kodKopyala(kod||t)}
+// ortak: panoya kopyala (telefonun kendi panosu; yoksa tarayıcı yolları)
+function kodKopyala(c,msg){var ok=function(){V.ok=msg||"Kod kopyalandı: "+c;render();clearTimeout(kodKopyala.t);kodKopyala.t=setTimeout(function(){if(V.ok){V.ok="";render()}},2500)};
+  try{if(window.TFPaylas&&window.TFPaylas.kopyala){window.TFPaylas.kopyala(c);ok();return}}catch(e){}
+  var eski=function(){try{var a=document.createElement("textarea");a.value=c;a.setAttribute("readonly","");a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();var r=document.execCommand("copy");document.body.removeChild(a);if(r)ok()}catch(e){}};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(c).then(ok,eski);return}}catch(e){}
+  eski()}
 function payV(){if(!S||S.view)return menu();var h=head("Turnuvanı paylaş","go(\'tour\')");
   h+='<div class="mu" style="text-align:left;margin-bottom:12px"><b>'+esc(S.name)+'</b> · Kodu verdiğin kişi fikstürü, puan durumunu, istatistikleri ve oyuncuları görür; skor giremez, değiştiremez, silemez. Sen skor girdikçe onun ekranı da güncellenir.</div>';
   if(V.busy)return h+'<div class="card mu">'+esc(V.busy)+"</div>";
