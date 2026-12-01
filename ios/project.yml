@@ -33,6 +33,9 @@ targets:
       path: Sources/Info.plist
       properties:
         CFBundleDisplayName: Fikstür
+        CFBundleURLTypes:
+          - CFBundleURLName: com.sviapp.turnuvafiksturu.baglanti
+            CFBundleURLSchemes: [turnuvafiksturu]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: tr

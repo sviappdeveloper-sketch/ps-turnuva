@@ -93,6 +93,11 @@ final class AppViewController: UIViewController {
   private var sayfaHazir = false
   // bildirime dokunulduysa sayfa hazır olunca o organizasyonu aç
   fileprivate func orgAc() {
+    if sayfaHazir, let k = OrgKontrol.bekleyenTur {
+      OrgKontrol.bekleyenTur = nil
+      let temiz = k.filter { $0.isLetter || $0.isNumber || $0 == "-" }
+      if !temiz.isEmpty { web.evaluateJavaScript("window.viewOpen&&(viewOpenScreen(),viewOpen('\(temiz)'))", completionHandler: nil) }
+    }
     guard sayfaHazir, let id = OrgKontrol.bekleyen else { return }
     OrgKontrol.bekleyen = nil
     let temiz = id.filter { $0.isLetter || $0.isNumber }

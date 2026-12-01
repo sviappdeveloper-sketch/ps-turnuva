@@ -63,7 +63,8 @@ function payRemote(P){return api("POST",":commit",{writes:[{delete:DNAME("/orgs/
 function payStop(){if(!S||!S.pay)return;if(V.ps!==1){V.ps=1;render();setTimeout(function(){if(V.ps===1){V.ps=0;render()}},3500);return}
   V.ps=0;var P=S.pay;V.busy="Paylaşım kaldırılıyor…";render();
   payRemote(P).then(function(){delete S.pay;V.busy="";save();render()},function(e){V.busy="";V.err=errTx(e);render()})}
-function payShare(){var c=payCode(S),t="\""+S.name+"\" turnuvamı Turnuva Fikstürü uygulamasında takip et. Ana menü → Kodla turnuva görüntüle → kod: "+c;
+var YONLEN="https://sviapp.com/ps-turnuva/ac.html";   // yönlendirme sayfası her zaman sviapp.com
+function payShare(){var c=payCode(S),t="\""+S.name+"\" turnuvamı Turnuva Fikstürü uygulamasında takip et: "+YONLEN+"?t="+encodeURIComponent(c)+"\n(Ana menü → Kodla turnuva görüntüle → kod: "+c+")";
   metinPaylas(t,c)}
 function payCopy(){kodKopyala(payCode(S))}
 // ortak: metni paylaş menüsüyle gönder (telefonun kendi menüsü), olmazsa kodu kopyala

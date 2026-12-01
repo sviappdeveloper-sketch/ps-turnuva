@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bildirim(), "TFBildirim");
         web.addJavascriptInterface(new Giris(), "TFGiris");
         bekleyenOrg = getIntent() == null ? null : getIntent().getStringExtra("org");
+        baglanti(getIntent());
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -194,7 +195,21 @@ public class MainActivity extends Activity {
 
     // ---------------- organizasyon bildirimleri (OrgKontrol) ----------------
     private String bekleyenOrg;   // bildirime dokunulunca açılacak organizasyon kodu
+    private String bekleyenTur;   // bağlantıyla gelen turnuva kodu
+    // turnuvafiksturu://o/KOD → organizasyon, turnuvafiksturu://t/KOD → turnuva
+    private void baglanti(Intent i) {
+        Uri u = i == null ? null : i.getData();
+        if (u == null || !"turnuvafiksturu".equals(u.getScheme())) return;
+        String kod = u.getLastPathSegment();
+        if (kod == null) return;
+        if ("o".equals(u.getHost())) bekleyenOrg = kod; else if ("t".equals(u.getHost())) bekleyenTur = kod;
+    }
     private void orgAc() {
+        if (bekleyenTur != null) {
+            String k = bekleyenTur.replaceAll("[^A-Za-z0-9-]", "");
+            bekleyenTur = null;
+            if (!k.isEmpty()) web.evaluateJavascript("window.viewOpen&&(viewOpenScreen(),viewOpen('" + k + "'))", null);
+        }
         if (bekleyenOrg == null) return;
         String id = bekleyenOrg.replaceAll("[^A-Za-z0-9]", "");
         bekleyenOrg = null;
@@ -205,6 +220,7 @@ public class MainActivity extends Activity {
         super.onNewIntent(i);
         setIntent(i);
         bekleyenOrg = i.getStringExtra("org");
+        baglanti(i);
         orgAc();
     }
     private static final String IZIN = "android.permission.POST_NOTIFICATIONS";

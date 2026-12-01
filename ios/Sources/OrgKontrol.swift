@@ -161,6 +161,7 @@ enum OrgKontrol {
 
   // bildirime dokunulunca açılacak organizasyon (sayfa yüklenince AppViewController açar)
   static var bekleyen: String?
+  static var bekleyenTur: String?   // bağlantıyla gelen turnuva kodu
   static let acNotu = Notification.Name("TFOrgAc")
 }
 

@@ -17,6 +17,15 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
     return true
   }
 
+  // sviapp.com/ps-turnuva/ac.html yönlendirmesi: turnuvafiksturu://o/KOD (organizasyon), ://t/KOD (turnuva)
+  func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
+    guard url.scheme == "turnuvafiksturu", let h = url.host else { return false }
+    let kod = url.lastPathComponent
+    if h == "o" { OrgKontrol.bekleyen = kod } else if h == "t" { OrgKontrol.bekleyenTur = kod } else { return false }
+    NotificationCenter.default.post(name: OrgKontrol.acNotu, object: nil)
+    return true
+  }
+
   func applicationDidEnterBackground(_ application: UIApplication) { OrgKontrol.zamanla() }
 
   // uygulama açıkken gelen bildirim de görünsün

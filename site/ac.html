@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Turnuva Fikstürü</title>
+<meta property="og:title" content="Turnuva Fikstürü"><meta property="og:description" content="Arkadaşının paylaştığı turnuvayı uygulamada aç.">
+<style>body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:32px 20px 60px;line-height:1.5;color:#10231a;background:#eaf1ea;text-align:center}
+h1{font-size:24px;margin:0 0 6px}.kod{font-size:34px;font-weight:800;letter-spacing:3px;margin:14px 0;user-select:all}
+a.b,button{display:block;width:100%;box-sizing:border-box;padding:14px;margin:10px 0;border-radius:12px;border:0;font-size:16px;font-weight:700;text-decoration:none;cursor:pointer}
+.y{background:#15803d;color:#fff}.g{background:#fff;color:#15803d;border:2px solid #15803d}small{color:#4b5f53}</style></head>
+<body>
+<h1>⚽ Turnuva Fikstürü</h1>
+<div id="tur">Paylaşılan turnuva</div>
+<div class="kod" id="kod"></div>
+<a class="b y" id="ac" href="#">📲 Uygulamada aç</a>
+<button class="g" id="kop">📋 Kodu kopyala</button>
+<div id="ok" style="color:#15803d;min-height:20px"></div>
+<p><small>Uygulama yüklü değilse önce indir, sonra bu sayfaya geri dönüp "Uygulamada aç"a dokun ya da kodu uygulamaya yaz:<br><span id="yol"></span></small></p>
+<a class="b g" href="https://apps.apple.com/tr/app/turnuva-fikst%C3%BCr%C3%BC/id6833699647">🍎 App Store'dan indir</a>
+<a class="b g" href="https://play.google.com/store/apps/details?id=com.sviapp.turnuvafiksturu">▶️ Google Play'den indir</a>
+<p><small>Svi App Developer · <a href="https://sviapp.com">sviapp.com</a></small></p>
+<script>
+var q=new URLSearchParams(location.search),o=q.get("o"),t=q.get("t"),tip=o?"o":"t",kod=((o||t||"")+"").toUpperCase().replace(/[^A-Z0-9-]/g,"").slice(0,20);
+document.getElementById("kod").textContent=kod||"—";
+document.getElementById("tur").textContent=o?"Paylaşılan organizasyon":"Paylaşılan turnuva";
+document.getElementById("yol").textContent=o?"Organizasyon → Kodla aç":"Ana menü → Kodla turnuva görüntüle";
+var uri="turnuvafiksturu://"+tip+"/"+kod,and=/android/i.test(navigator.userAgent);
+var hedef=and?"intent://"+tip+"/"+kod+"#Intent;scheme=turnuvafiksturu;package=com.sviapp.turnuvafiksturu;S.browser_fallback_url="+encodeURIComponent("https://play.google.com/store/apps/details?id=com.sviapp.turnuvafiksturu")+";end":uri;
+document.getElementById("ac").href=hedef;
+document.getElementById("kop").onclick=function(){var b=function(){document.getElementById("ok").textContent="Kod kopyalandı: "+kod},e=function(){var a=document.createElement("textarea");a.value=kod;document.body.appendChild(a);a.select();try{document.execCommand("copy");b()}catch(x){}document.body.removeChild(a)};
+  if(navigator.clipboard)navigator.clipboard.writeText(kod).then(b,e);else e()};
+if(kod&&and)setTimeout(function(){location.href=hedef},300);   // iPhone: uygulama yoksa Safari hata gösterdiği için yalnız düğmeyle
+</script>
+</body></html>

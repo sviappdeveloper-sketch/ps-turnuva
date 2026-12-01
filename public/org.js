@@ -271,8 +271,8 @@ function orgInfo(ce){if(V.ge&&ce)return geView();var h='<div class="card"><div c
   h+='<div class="lbl">Organizasyonu sil</div><button class="'+(V.ocf==="del"?"w":"d")+'" style="width:100%" onclick="orgDel()">'+(V.ocf==="del"?"Herkes için silinsin mi? Geri alınamaz.":"🗑 Organizasyonu sil")+"</button></div>";
   return h}
 // organizasyonu paylaş / kodu kopyala
-function orgPayTx(){var t="\""+O.name+"\" organizasyonunu Turnuva Fikstürü uygulamasında takip et. Organizasyon → Kodla aç → kod: "+OM.id;
-  if(!O.pub)t+=" (Kapalı organizasyon: izleme şifresini benden iste.)";return t}
+function orgPayTx(){var t="\""+O.name+"\" organizasyonunu Turnuva Fikstürü uygulamasında takip et: "+YONLEN+"?o="+encodeURIComponent(OM.id)+"\n(Organizasyon → Kodla aç → kod: "+OM.id+")";
+  if(!O.pub)t+="\nKapalı organizasyon: izleme şifresini benden iste.";return t}
 function orgPayBtn(){return'<div class="btns" style="margin-bottom:10px"><button onclick="metinPaylas(orgPayTx(),OM.id)">📤 Organizasyonu paylaş</button><button class="g" onclick="kodKopyala(OM.id)">📋 Kodu kopyala</button></div>'
   +(V.ok?'<div class="mu" style="color:var(--ac);margin-bottom:8px">'+esc(V.ok)+"</div>":"")}
 function orgFlag(){return'<div class="card"><div class="lbl" style="margin-top:0">Uygunsuz içerik</div><div class="btns"><button class="g" onclick="orgHide(\''+OM.id+'\')">🙈 Gizle</button><button class="'+(V.rp===OM.id?"w":"d")+'" onclick="orgReport(\''+OM.id+'\','+esc(JSON.stringify(O.name))+')">'+(V.rp===OM.id?"Uygunsuz diye bildirilsin mi?":"🚩 Bildir")+"</button></div></div>"}

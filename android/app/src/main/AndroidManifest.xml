@@ -28,6 +28,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- sviapp.com/ps-turnuva/ac.html yönlendirmesi: turnuvafiksturu://o/KOD (organizasyon), ://t/KOD (turnuva) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="turnuvafiksturu" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>
