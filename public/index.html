@@ -177,7 +177,7 @@ function start(){sname();if(V.players.length<2){V.err="En az 2 oyuncu/takım ekl
   var now=Date.now();
   S={id:nid(),name:(V.name||"").trim()||((V.mode==="eleme"?"Turnuva":"Lig")+" · "+day(now)),mode:V.mode,legs:V.legs,dbl:V.legs===2,players:V.players.slice(),matches:[],tab:0,created:now,updated:now};
   S.matches=S.mode==="eleme"?knock(S.players.length):gen(S.players.length,S.dbl);if(S.mode==="eleme")adv();
-  addList(S.players);save();V={v:"tour"};window.scrollTo(0,0);render();reklam()}
+  addList(S.players);save();V={v:"tour"};window.scrollTo(0,0);render()}
 function openT(id){S=DB.tours[id];if(!S)return;S.tab=0;S.da=-1;S.pe="";DB.cur=id;store();go("tour")}
 function delT(id){if(V.del!==id){V.del=id;render();setTimeout(function(){if(V.del===id){V.del=null;render()}},3500);return}
   var T=DB.tours[id];if(T&&T.pay&&window.payRemote)payRemote(T.pay).catch(function(){});
@@ -194,20 +194,9 @@ function num(id){var e=$("#"+id),v=e?parseInt(e.value,10):0;return isNaN(v)||v<0
 function sv(i){var x=S.matches[i];
   x.hg=num("g"+i+"h");x.ag=num("g"+i+"a");x.hy=num("y"+i+"h");x.ay=num("y"+i+"a");x.hr=num("k"+i+"h");x.ar=num("k"+i+"a");
   if(S.mode==="eleme"){x.ph=num("p"+i+"h");x.pa=num("p"+i+"a");var tied=x.hg===x.ag;if(LG(x.r)===2){tied=false;if(x.leg===2){var a1=S.matches.filter(function(m){return m.r===x.r&&m.k===x.k&&m.leg===1})[0];tied=a1.hg+x.ag===a1.ag+x.hg}}if(!tied){x.ph=0;x.pa=0}else if(x.ph===x.pa){var er=$("#er"+i);if(er)er.textContent="Eşitlikte penaltı skoru farklı olmalı.";return}}
-  x.d=1;if(S.mode==="eleme"){if(LG(x.r)===2&&x.leg===1)S.matches.forEach(function(m){if(m.r===x.r&&m.k===x.k&&m.leg===2)m.d=0});adv()}save();render();reklam()}
-// Reklamlar (yalnız iPhone/Android uygulamasında; tarayıcıda hiçbir şey yapmaz).
-// Altta her zaman banner reklam durur (yerel taraf gösterir). Tam ekran reklam YALNIZCA şu anlarda istenir:
-// turnuva/organizasyon kurulunca, güncellenince (skor kaydı, kura, sıfırlama, ad, grup düzeni, tarih, görünürlük),
-// kodla açılınca ve PNG alınırken. İki tam ekran reklam art arda gelmesin diye arada en az 30 sn olur.
-// Yerel taraf her istekten sonra window.reklamBitti(1|0) çağırır: 1 = reklam gösterildi ve kapandı, 0 = hazır reklam yoktu.
-var REK={son:0,bek:null,t:0,ARA:30000};
-function reklam(sonra){var f=typeof sonra==="function"?sonra:null;
-  try{var R=window.TFReklam,simdi=Date.now();
-    if(!R||simdi-REK.son<REK.ARA){if(f)f();return}
-    REK.son=simdi;
-    if(f){reklamBitti(-1);REK.bek=f;REK.t=setTimeout(function(){reklamBitti(-1)},120000);R.goster();return}
-    setTimeout(function(){try{R.goster()}catch(e){}},400)}catch(e){if(f)f()}}
-function reklamBitti(g){clearTimeout(REK.t);if(g===0||g==="0")REK.son=0;var f=REK.bek;REK.bek=null;if(f)try{f()}catch(e){}}
+  x.d=1;if(S.mode==="eleme"){if(LG(x.r)===2&&x.leg===1)S.matches.forEach(function(m){if(m.r===x.r&&m.k===x.k&&m.leg===2)m.d=0});adv()}save();render();reklamSay()}
+// iPhone ve Android uygulamasında her 5 skor kaydında bir tam ekran reklam (reklam yoksa hiçbir şey yapmaz)
+function reklamSay(){try{if(!window.TFReklam)return;var n=(parseInt(localStorage.getItem("pst1-kayit")||"0",10)||0)+1;localStorage.setItem("pst1-kayit",String(n));if(n%5===0)setTimeout(function(){window.TFReklam.goster()},400)}catch(e){}}
 function ed(i){S.matches[i].d=0;if(S.mode==="eleme")adv();save();render()}
 // iki kez dokunarak onaylama (3,5 sn içinde)
 function cfm(k,fn){if(S.cf!==k){S.cf=k;render();setTimeout(function(){if(S&&S.cf===k){S.cf="";render()}},3500);return}S.cf="";fn()}
@@ -217,11 +206,11 @@ function flash(t){S.fl=t;render();setTimeout(function(){if(S&&S.fl===t){S.fl="";
 // kurayı yeniden çek: eşleşmeler / hafta sırası / iç saha-deplasman baştan karışır, skorlar silinir
 function redraw(){var f=function(){var old=sig(),n=0;
     do{shuf(S.players);S.matches=S.mode==="eleme"?knock(S.players.length):gen(S.players.length,S.dbl);if(S.mode==="eleme")adv()}while(sig()===old&&++n<30);
-    S.da=-1;S.ha=0;S.hb=1;save();flash("🔀 Kura yeniden çekildi.");reklam()};
+    S.da=-1;S.ha=0;S.hb=1;save();flash("🔀 Kura yeniden çekildi.")};
   if(anyp())cfm("rd",f);else{S.cf="";f()}}
 // sıfırla: fikstür aynı kalır, bütün skorlar ve kartlar silinir
 function resetS(){if(!anyp()){flash("Henüz girilmiş skor yok.");return}
-  cfm("rs",function(){S.matches.forEach(function(x){if(x.bye)return;x.d=0;x.hg=x.ag=x.hy=x.hr=x.ay=x.ar=x.ph=x.pa=0});if(S.mode==="eleme")adv();save();flash("↺ Skorlar sıfırlandı.");reklam()})}
+  cfm("rs",function(){S.matches.forEach(function(x){if(x.bye)return;x.d=0;x.hg=x.ag=x.hy=x.hr=x.ay=x.ar=x.ph=x.pa=0});if(S.mode==="eleme")adv();save();flash("↺ Skorlar sıfırlandı.")})}
 function inp(id,v){return'<input id="'+id+'" type="number" inputmode="numeric" min="0" value="'+v+'">'}
 function head(t,back,right){return'<div class="top"><button class="back" onclick="'+(back||"go(\'menu\')")+'">← '+(back?"Geri":"Ana menü")+'</button>'+(right||"")+'</div><h1 style="margin-bottom:6px">'+t+"</h1>"}
 function menu(){

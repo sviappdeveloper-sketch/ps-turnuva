@@ -19,7 +19,7 @@ function freeSave(){var a=$("#fa").value.trim(),b=$("#fb").value.trim();V.fa=a;V
   if(!a||!b){V.err="İki oyuncunun/takımın adını yaz.";render();return}
   if(canon(a)===canon(b)){V.err="İki taraf farklı olmalı.";render();return}
   var f={id:nid(),a:a,b:b,ag:num("fg1"),bg:num("fg2"),ay:num("fy1"),by:num("fy2"),ar:num("fk1"),br:num("fk2"),t:Date.now()};
-  DB.free.push(f);V.err="";V.last=f.id;store();window.scrollTo(0,0);render()}
+  DB.free.push(f);V.err="";V.last=f.id;store();window.scrollTo(0,0);render();reklamSay()}
 function freeDel(id){if(V.fd!==id){V.fd=id;render();setTimeout(function(){if(V.fd===id){V.fd=null;render()}},3500);return}
   DB.free=DB.free.filter(function(f){return f.id!==id});V.fd=null;if(V.last===id)V.last=null;store();render()}
 function freeLine(f){return'<div class="done"><b>'+esc(f.a)+'</b><span class="sc">'+f.ag+" - "+f.bg+'</span><b>'+esc(f.b)+"</b></div>"
@@ -99,7 +99,7 @@ function viewOpen(c){var p=parseCode(c);V.code=c;if(!p){V.err="Kod 10 karakter o
   V.err="";V.busy="Açılıyor…";render();
   auth().then(function(a){return viewLoad(p.id).catch(function(){
       return api("PATCH","/orgs/"+p.id+"/vw/"+a.uid,{fields:fv({p:p.k})},"currentDocument.exists=false").then(function(){return viewLoad(p.id)})})})
-  .then(function(T){DB.seen[p.id+"-"+p.k]={name:T.name,used:Date.now()};store();S=T;V={v:"tour"};window.scrollTo(0,0);render();reklam()},
+  .then(function(T){DB.seen[p.id+"-"+p.k]={name:T.name,used:Date.now()};store();S=T;V={v:"tour"};window.scrollTo(0,0);render()},
     function(e){V.busy="";V.err=e&&(e.st===403||e.st===404)?"Bu kodla bir turnuva bulunamadı. Kod yanlış olabilir ya da kurucu paylaşımı kaldırmış / turnuvayı silmiş olabilir.":"Açılamadı: "+errTx(e);render()})}
 function viewForget(c){if(V.vf!==c){V.vf=c;render();setTimeout(function(){if(V.vf===c){V.vf=null;render()}},3500);return}delete DB.seen[c];V.vf=null;store();render()}
 function viewV(){var h=head("Kodla turnuva görüntüle");

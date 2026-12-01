@@ -49,7 +49,6 @@ targets:
           UIColorName: LaunchBG
         GADApplicationIdentifier: $(TF_ADMOB_APP_ID)
         TFAdInterstitial: $(TF_AD_INTERSTITIAL)
-        TFAdBanner: $(TF_AD_BANNER)
         NSUserTrackingUsageDescription: Reklamları sana daha uygun hale getirmek için kullanılır. İzin vermesen de uygulamanın tamamını kullanabilirsin.
         SKAdNetworkItems:
           - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
