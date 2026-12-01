@@ -361,7 +361,7 @@ function mailBack(){var bk=V.bk,nx=V.nx;if(V.once&&!bk&&!nx){oncekine();return}i
 function mailMode(m){var e=$("#me");if(e)V.em=e.value;V.mm=m;V.err="";V.inf="";render()}
 function orgMailV(){if(V.mm==="del")return mailDelV();var up=V.mm==="up",ip=idpVar(),h=head("Giriş yap / Üye ol","mailBack()");
   if(V.mesaj)h+='<div class="card" style="text-align:left">'+esc(V.mesaj)+"</div>";
-  if(ip){h+='<div class="card">'+idpDugmeler("")+'</div>';if(V.err&&V.ie)h+='<div class="mu" style="color:var(--rd);text-align:left">'+esc(V.err)+"</div>"}
+  if(ip){h+='<div class="card">'+idpDugmeler("")+(V.busy&&V.ie?'<div class="mu" style="margin-top:8px">'+esc(V.busy)+"</div>":"")+'</div>';if(V.err&&V.ie)h+='<div class="mu" style="color:var(--rd);text-align:left">'+esc(V.err)+"</div>"}
   h+='<div class="card">'+(ip?'<div class="lbl" style="margin-top:0">Mail ile</div>':"")+'<div class="seg"><button class="'+(up?"":"on")+'" onclick="mailMode(\'in\')">Giriş yap</button><button class="'+(up?"on":"")+'" onclick="mailMode(\'up\')">Üye ol</button></div>';
   h+='<div class="lbl">Mail</div><input type="email" id="me" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="ornek@mail.com" value="'+esc(V.em||"")+'">';
   h+='<div class="lbl">Şifre</div><input type="password" id="mp" autocomplete="'+(up?"new-password":"current-password")+'" placeholder="'+(up?"En az 6 karakter":"")+'" onkeydown="if(event.key===\'Enter\')mailGo()">';
@@ -456,7 +456,9 @@ function idpDugmeler(sadece){var s=idpVar(),h="";
   if(sadece&&!h)h='<div class="mu" style="text-align:left">Bu hesap '+(sadece==="apple.com"?"Apple":"Google")+' ile açılmış; silmek için o telefondan dene.</div>';
   return h}
 function idpGo(p){V.err="";V.inf="";V.ie=1;V.busy=(p==="apple"?"Apple":"Google")+" girişi bekleniyor…";render();
-  window.girisSonuc=function(r){r=r||{};
+  // telefon hiç cevap vermezse düğmeler sonsuza dek kilitli kalmasın
+  var bekle=setTimeout(function(){if(String(V.busy).indexOf("bekleniyor")>=0){V.busy="";V.err="Giriş penceresi açılmadı; tekrar dene.";render()}},60000);
+  window.girisSonuc=function(r){r=r||{};clearTimeout(bekle);
     if(r.iptal||!r.tok){V.busy="";if(!r.iptal)V.err=r.err||"Giriş yapılamadı.";render();return}
     V.busy="Giriş yapılıyor…";render();idpFirebase(r)};
   try{TFGiris.basla(p)}catch(e){V.busy="";V.err="Giriş başlatılamadı.";render()}}

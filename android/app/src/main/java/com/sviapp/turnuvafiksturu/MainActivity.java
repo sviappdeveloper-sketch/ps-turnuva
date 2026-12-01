@@ -243,8 +243,12 @@ public class MainActivity extends Activity {
     private void girisSonuc(org.json.JSONObject o) {
         main.post(() -> web.evaluateJavascript("window.girisSonuc&&girisSonuc(" + o.toString() + ")", null));
     }
+    // Önce Credential Manager denenir. Bazı telefonlarda (ör. Xiaomi/HyperOS) pencere hiç açılmadan "iptal" ya da
+    // yapılandırma hatası döner; o zaman klasik Google hesap seçicisine (GoogleSignIn) geçilir.
+    private static final int RC_GOOGLE = 9001;
+    private long googleBas;
     private void googleGiris() {
-        org.json.JSONObject o = new org.json.JSONObject();
+        googleBas = android.os.SystemClock.elapsedRealtime();
         try {
             androidx.credentials.CredentialManager cm = androidx.credentials.CredentialManager.create(this);
             com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption opt =
@@ -258,19 +262,57 @@ public class MainActivity extends Activity {
                             if (c instanceof androidx.credentials.CustomCredential && com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
                                 String tok = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(c.getData()).getIdToken();
                                 girisSonuc(new org.json.JSONObject().put("p", "google.com").put("tok", tok));
-                            } else girisSonuc(new org.json.JSONObject().put("err", "Google girişi tamamlanamadı."));
-                        } catch (Exception e) { try { girisSonuc(new org.json.JSONObject().put("err", "Google girişi tamamlanamadı.")); } catch (Exception ignored) {} }
+                            } else googleEski();
+                        } catch (Exception e) { googleEski(); }
                     }
                     @Override public void onError(androidx.credentials.exceptions.GetCredentialException e) {
-                        try {
-                            if (e instanceof androidx.credentials.exceptions.GetCredentialCancellationException) girisSonuc(new org.json.JSONObject().put("iptal", 1));
-                            else if (e instanceof androidx.credentials.exceptions.NoCredentialException) girisSonuc(new org.json.JSONObject().put("err", "Telefonda Google hesabı bulunamadı."));
-                            else girisSonuc(new org.json.JSONObject().put("err", "Google girişi yapılamadı."));
-                        } catch (Exception ignored) {}
+                        boolean hizli = android.os.SystemClock.elapsedRealtime() - googleBas < 2500;
+                        // gerçekten kullanıcı kapattıysa sessizce dur; pencere hiç görünmeden döndüyse klasik seçiciye geç
+                        if (e instanceof androidx.credentials.exceptions.GetCredentialCancellationException && !hizli) {
+                            try { girisSonuc(new org.json.JSONObject().put("iptal", 1)); } catch (Exception ignored) {}
+                        } else googleEski();
                     }
                 });
         } catch (Exception e) {
-            try { girisSonuc(o.put("err", "Google girişi başlatılamadı.")); } catch (Exception ignored) {}
+            googleEski();
+        }
+    }
+    private void googleEski() {
+        try {
+            com.google.android.gms.auth.api.signin.GoogleSignInOptions gso =
+                new com.google.android.gms.auth.api.signin.GoogleSignInOptions.Builder(com.google.android.gms.auth.api.signin.GoogleSignInOptions.DEFAULT_SIGN_IN)
+                    .requestIdToken(GOOGLE_WEB_CLIENT_ID).requestEmail().build();
+            com.google.android.gms.auth.api.signin.GoogleSignInClient c = com.google.android.gms.auth.api.signin.GoogleSignIn.getClient(this, gso);
+            // her seferinde hesap seçtirmek için önceki oturum kapatılır
+            c.signOut().addOnCompleteListener(t -> {
+                try { startActivityForResult(c.getSignInIntent(), RC_GOOGLE); }
+                catch (Exception e) { googleHata("Google girişi başlatılamadı."); }
+            });
+        } catch (Exception e) {
+            googleHata("Google girişi başlatılamadı.");
+        }
+    }
+    private void googleHata(String m) {
+        try { girisSonuc(new org.json.JSONObject().put("err", m)); } catch (Exception ignored) {}
+    }
+    @Override
+    protected void onActivityResult(int rq, int rs, Intent d) {
+        super.onActivityResult(rq, rs, d);
+        if (rq != RC_GOOGLE) return;
+        try {
+            com.google.android.gms.auth.api.signin.GoogleSignInAccount a =
+                com.google.android.gms.auth.api.signin.GoogleSignIn.getSignedInAccountFromIntent(d).getResult(com.google.android.gms.common.api.ApiException.class);
+            String tok = a == null ? null : a.getIdToken();
+            if (tok == null || tok.isEmpty()) { googleHata("Google girişi tamamlanamadı."); return; }
+            girisSonuc(new org.json.JSONObject().put("p", "google.com").put("tok", tok));
+        } catch (com.google.android.gms.common.api.ApiException e) {
+            int k = e.getStatusCode();
+            if (k == 12501 || k == 16) { try { girisSonuc(new org.json.JSONObject().put("iptal", 1)); } catch (Exception ignored) {} }
+            else if (k == 7) googleHata("İnternet bağlantısı yok; tekrar dene.");
+            else if (k == 10) googleHata("Google girişi bu sürümde ayarlı değil (kod 10). Geliştiriciye bildir.");
+            else googleHata("Google girişi yapılamadı (kod " + k + ").");
+        } catch (Exception e) {
+            googleHata("Google girişi tamamlanamadı.");
         }
     }
 
