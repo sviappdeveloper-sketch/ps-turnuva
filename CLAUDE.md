@@ -25,6 +25,7 @@ GitHub: `sviappdeveloper-sketch/ps-turnuva`
 - Dallar: main, android, apk, organizasyon.
 
 ## Son işlemler (en yeni en üstte)
+- 2026-12-07 14:50: Gizlilik beyanları kontrol edildi: App Store'da 'Crash Data' ve Play Veri güvenliği'nde 'Kilitlenme günlükleri' zaten vardı (reklam kütüphanesi nedeniyle); değişiklik gerekmedi.
 - 2026-12-07: Kullanıcı (Bulmaca Sayfası oturumundan) tüm uygulamalara test + otomatik yükleme + çökme raporu istedi. Turnuva'ya otomatik testler ve Crashlytics (Android + iOS) eklendi; iOS MARKETING 1.2.1. Uygulamanın kendisinde değişiklik yok (yalnız hata yakalayıcı betik). Mağazalara gönderilmedi.
 - 2026-12-02 (01:52): Kullanıcı reklam değişikliğini (alt bant + yalnız belirli anlarda tam ekran) **iptal etti**; iki commit (e6b606e, 1fe82b5) geri alındı (git revert). Uygulama eski düzende: her 5 skor kaydında bir tam ekran reklam, banner yok. Değişiklik ileride istenirse `git revert` ile geri getirilebilir (revert commit'lerini geri al). AdMob'da oluşturulan "Alt bant" banner birimleri (Android /5291021869, iOS /5097956888) kullanıcı isteğiyle AdMob\'dan **kaldırıldı** (01:55).
 - 2026-12-01 (22:25): Kullanıcı isteğiyle yüklendi. Play: derleme 26 (paylaş/kopyala, sviapp.com bağlantısı, profil) **kapalı teste (alpha, sürüm kodu 26)** yüklendi (hafiz-kardesim `play-yukle.yml`). iOS: `appstore.yml` gonder=false ile derlendi (Swift derlemesi başarılı) ve **App Store Connect'e yüklendi** (derleme ~202612011910); 1.2.0 incelemede olduğu için sürüme bağlanamadı (409, beklenen). Bu derleme 1.2.0 sonucu gelince 1.2.1'e bağlanabilir.
