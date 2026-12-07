@@ -15,6 +15,9 @@ packages:
   GoogleUserMessagingPlatform:
     url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform
     from: 3.0.0
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: 11.6.0
 targets:
   TurnuvaFiksturu:
     type: application
@@ -29,6 +32,8 @@ targets:
     dependencies:
       - package: GoogleMobileAds
       - package: GoogleUserMessagingPlatform
+      - package: Firebase
+        product: FirebaseCrashlytics
     info:
       path: Sources/Info.plist
       properties:
@@ -97,8 +102,21 @@ targets:
       path: Sources/TurnuvaFiksturu.entitlements
       properties:
         com.apple.developer.applesignin: [Default]
+    postBuildScripts:
+      - name: Crashlytics dSYM yukle
+        basedOnDependencyAnalysis: false
+        inputFiles:
+          - ${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${TARGET_NAME}
+          - ${BUILT_PRODUCTS_DIR}/${INFOPLIST_PATH}
+        script: |
+          if [ "$CONFIGURATION" = "Release" ]; then
+            R="${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run"
+            [ -x "$R" ] && "$R" || echo "Crashlytics run betiği yok, dSYM yüklenmedi"
+          fi
+          exit 0
     settings:
       base:
+        DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
         PRODUCT_NAME: TurnuvaFiksturu
         TARGETED_DEVICE_FAMILY: "1"
         DEVELOPMENT_TEAM: GS55JS3WKJ

@@ -3,7 +3,7 @@ name: Android APK
 on:
   push:
     branches: [main, android, organizasyon]
-    paths: ['public/**', 'android/**', '.github/workflows/android.yml']
+    paths: ['public/**', 'android/**', 'tool/test_uygulama.py', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,6 +12,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Otomatik testler (biri kalırsa derleme yapılmaz)
+        run: |
+          pip install --quiet playwright
+          python -m playwright install --with-deps chromium > /dev/null
+          python3 tool/test_uygulama.py
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4

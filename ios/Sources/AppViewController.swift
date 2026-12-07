@@ -1,4 +1,5 @@
 import UIKit
+import FirebaseCrashlytics
 import WebKit
 import AppTrackingTransparency
 import GoogleMobileAds
@@ -39,6 +40,11 @@ final class AppViewController: UIViewController {
     cfg.userContentController.add(WeakMessageHandler(self), name: "tfbil")
     // Apple / Google ile giriş: window.TFGiris.basla('apple'|'google'), sonuç window.girisSonuc(...)
     cfg.userContentController.add(WeakMessageHandler(self), name: "tfgiris")
+    // sayfadaki JavaScript hataları → Crashlytics
+    cfg.userContentController.add(WeakMessageHandler(self), name: "tfhata")
+    cfg.userContentController.addUserScript(WKUserScript(
+      source: "window.TFHata={kaydet:function(m){window.webkit.messageHandlers.tfhata.postMessage(String(m||''))}};",
+      injectionTime: .atDocumentStart, forMainFrameOnly: true))
     cfg.userContentController.addUserScript(WKUserScript(
       source: "window.TFGiris={secenek:'\(Giris.secenekler)',basla:function(p){window.webkit.messageHandlers.tfgiris.postMessage({p:p})}};",
       injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -220,6 +226,10 @@ private final class WeakMessageHandler: NSObject, WKScriptMessageHandler {
   weak var target: AppViewController?
   init(_ t: AppViewController) { target = t }
   func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+    if message.name == "tfhata", let m = message.body as? String {
+      Crashlytics.crashlytics().record(error: NSError(domain: "JS", code: 1, userInfo: [NSLocalizedDescriptionKey: "JS: " + String(m.prefix(900))]))
+      return
+    }
     if message.name == "tfgiris", let d = message.body as? [String: Any], let p = d["p"] as? String {
       target?.girisBasla(p)
       return

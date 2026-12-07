@@ -1,4 +1,5 @@
 import UIKit
+import FirebaseCore
 import UserNotifications
 
 @main
@@ -7,6 +8,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
 
   func application(_ application: UIApplication,
                    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    FirebaseApp.configure()   // çökme raporları (Crashlytics)
     OrgKontrol.kaydet()                                   // organizasyon bildirimleri (arka plan yenileme)
     UNUserNotificationCenter.current().delegate = self
     let w = UIWindow(frame: UIScreen.main.bounds)

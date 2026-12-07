@@ -90,6 +90,12 @@ select{font:inherit;width:100%;padding:10px;border:1px solid var(--bd);border-ra
 <div id="splash"><img src="logo.png" alt=""><div class="t">Turnuva Fikstürü</div></div>
 <main><div id="app"></div></main>
 <script>
+// Hata kaydı: sayfadaki JavaScript hataları uygulamada Firebase Crashlytics'e gider (web'de yalnız konsol)
+(function(){var n=0;function g(m){try{if(n++>20)return;m=String(m||'').slice(0,900);if(window.TFHata&&window.TFHata.kaydet)window.TFHata.kaydet(m);}catch(e){}}
+window.addEventListener('error',function(e){g((e.message||'hata')+' @'+(e.filename||'').split('/').pop()+':'+(e.lineno||0)+(e.error&&e.error.stack?' | '+e.error.stack:''));});
+window.addEventListener('unhandledrejection',function(e){var r=e.reason;g('Promise: '+(r&&(r.stack||r.message)||r));});})();
+</script>
+<script>
 var $=function(s){return document.querySelector(s)};
 // DB: tüm turnuvalar (tours), kayıtlı oyuncu/takım listeleri (lists), açık turnuva (cur).
 // S: açık olan turnuva (fikstür motoru bu nesneyle çalışır). V: hangi ekranda olduğumuz.

@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Cikis(), "TFCikis");
         web.addJavascriptInterface(new Bildirim(), "TFBildirim");
         web.addJavascriptInterface(new Giris(), "TFGiris");
+        web.addJavascriptInterface(new Hata(), "TFHata");
         bekleyenOrg = getIntent() == null ? null : getIntent().getStringExtra("org");
         baglanti(getIntent());
         web.setWebViewClient(new WebViewClient() {
@@ -362,6 +363,13 @@ public class MainActivity extends Activity {
             else googleHata("Google girişi yapılamadı (kod " + k + ").");
         } catch (Exception e) {
             googleHata("Google girişi tamamlanamadı.");
+        }
+    }
+
+    // Sayfadaki JavaScript hataları Firebase Crashlytics'e (çökme olmayan hata olarak) gider
+    private class Hata {
+        @JavascriptInterface public void kaydet(String m) {
+            try { com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(new RuntimeException("JS: " + (m == null ? "" : m))); } catch (Throwable ignored) {}
         }
     }
 

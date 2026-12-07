@@ -1,4 +1,8 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+    id 'com.google.gms.google-services'
+    id 'com.google.firebase.crashlytics'
+}
 
 // Uygulama sayfası (public/) derleme sırasında APK'nın içine kopyalanır.
 def webDir = layout.buildDirectory.dir("generated/webassets")
@@ -29,6 +33,8 @@ android {
     buildTypes {
         release {
             minifyEnabled false
+            // Çökme raporları (Crashlytics): derlemede Firebase girişi gerekmesin
+            firebaseCrashlytics { mappingFileUploadEnabled false }
             // Play Store paketi (AAB) imzasız derlenir, yükleme anahtarıyla sonradan imzalanır
             signingConfig project.hasProperty('imzasiz') ? null : signingConfigs.test
         }
@@ -45,6 +51,9 @@ dependencies {
     implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'
     implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
     implementation 'com.google.android.gms:play-services-auth:21.3.0'   // Credential Manager açılmazsa klasik Google hesap seçici
-    implementation 'com.google.guava:guava:33.3.1-android'   // WorkManager'ın Java'dan derlenmesi için (ListenableFuture)
+    implementation 'com.google.guava:guava:33.3.1-android'
+    // Çökme raporları: Firebase konsolu (turnuva-fiksturu) > Crashlytics
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-crashlytics'   // WorkManager'ın Java'dan derlenmesi için (ListenableFuture)
 }
 tasks.named("preBuild") { dependsOn copyWeb }
