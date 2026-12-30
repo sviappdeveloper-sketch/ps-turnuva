@@ -13,6 +13,7 @@ GitHub: `sviappdeveloper-sketch/ps-turnuva`
 - Mağaza ve konsol adımlarını (AdMob, Play Console, App Store Connect, Firebase) mümkün olduğunca kendin yap.
 - Derlemeler ücretsiz yoldan, GitHub Actions ile yapılıyor. Codemagic dakikaları bitti.
 - **Bu dosyayı güncel tut:** Her oturumun sonunda yaptığın işi tarihiyle "Son işlemler" bölümünün en üstüne ekle, "Bekleyen işler" bölümünü güncelle, sonra commit'leyip push'la.
+- 2026-12-30 00:45: Kullanıcı "Gönder" dedi. hafiz-kardesim `play-yukle.yml` GitHub ödeme sorunu yüzünden başlamadı (hesap faturası). AAB (derleme 30, 1.0.30, yeni AdMob kimlikleri) Play Console'dan elle yüklendi: kapalı test (Alpha) ve **üretim** (%100, tüm ülkeler) sürümleri oluşturuldu, not "Reklam altyapısı güncellendi ve küçük iyileştirmeler yapıldı.", Yayın özeti'nden 2 değişiklik **Google incelemesine gönderildi**. Uyarı yalnızca kod gösterme (mapping) dosyası yok; ayrıca Play 'DEX kodu optimizasyonu (kod karartma %0)' sorununu Şub 2027'ye kadar düzeltmeyi istiyor (R8 açılmalı).
 - 2026-12-30: Kullanıcı "Taşı" dedi: Android reklamları Play'e bağlı AdMob uygulamasına (`ca-app-pub-5425620592844224~1115050662`, com.sviapp.turnuvafiksturu) taşındı; yeni geçiş birimi "Gecis skor kaydi" `/1304354982`. `android/.../values/ads.xml` güncellendi. Eski bağlanmamış `~5587365916` ve `/9070656217` artık kullanılmıyor (silmek gerekmez). Mağazaya gönderilmedi; yeni Android sürümü Play'e kullanıcı onayıyla gider. iOS kimliklerine dokunulmadı (zaten App Store'a bağlı kayıt).
 
 ## Uygulama durumu
